@@ -17,11 +17,16 @@ vendor/bin/phpunit                                   # full suite
 vendor/bin/phpunit --testsuite Feature               # one suite: Controller, Feature or Unit
 vendor/bin/phpunit --filter it_throws_a_404_by_default_when_image_not_found   # one test
 vendor/bin/phpunit tests/Unit/ResponseFactoryTest.php                          # one file
+vendor/bin/phpstan analyse                           # static analysis (src and tests, per phpstan.neon)
 ```
 
+The checks are PHPUnit and PHPStan. PHPStan runs at level 10, the maximum, from `phpstan.neon` (the same file as in
+`ampedweb/glide-url-helper`), with no baseline and no `ignoreErrors`. Use an inline
+`@phpstan-ignore <identifier> (reason)` only in a test that deliberately breaks a declared type to prove it is
+enforced, never in `src`. No CI runs either check yet.
+
 `phpcs`, `phpmd` and `pdepend` are in `require-dev` but have no config files in the repo. The only recorded
-invocations are commented out in `Jenkinsfile` (for example
-`vendor/bin/phpcs --standard=PSR2 --extensions=php src`). There is no enforced static analysis gate.
+invocations are commented out in `Jenkinsfile` (for example `vendor/bin/phpcs --standard=PSR2 --extensions=php src`).
 
 `mise.toml` pins PHP 8.5. Run the commands above through `mise exec --` (or in a shell with mise activated) once the
 checkout is trusted with `mise trust`; the system `php` can be a different version. In a git worktree the copied
@@ -36,6 +41,10 @@ Everything is wired in `src/Providers/PackageServiceProvider.php` (auto-discover
 is a `DeferrableProvider`, so its bindings are built lazily and every binding reads `config('glideinabox.*')` at
 resolve time, not at register time. Any new binding must also be added to `provides()`.
 
+Config values that reach a typed parameter are read through `src/Support/GlideConfig.php` (`baseUrl()`,
+`signatureKey()`, `sourcePath()`, `watermarks()`), never `config()` directly. `null` gives the default, a string
+passes through, an int or float becomes a string, and any other type throws `InvalidArgumentException` naming the key.
+
 Request flow for `GET /{base_url}/{path}`:
 
 1. `src/routes/web.php` registers the route `glideinabox.image`. The controller class comes from
@@ -43,7 +52,10 @@ Request flow for `GET /{base_url}/{path}`:
    than replace it.
 2. `GlideImageController::image()` prefixes the path with `base_url`, then calls
    `GlideSignatureValidationService::validate()`. On failure it calls the controller's signature-failed callback if set,
-   otherwise `abort(403)`.
+   otherwise `abort(403)`. `image()` ignores what `validate()` returns, so a callback that returns, rather than
+   throwing or aborting, lets the request carry on and the image is served. The callback is documented as returning
+   `Closure|bool`; a callback that returns nothing throws `TypeError` once signing is on.
+   Query keys that PHP parsed as integers are dropped before validation.
 3. It then calls `Server::getImageResponse()`. Any exception (missing file, Flysystem metadata error, anything else)
    goes to the file-not-found callback if set, otherwise `abort(404)`.
 4. The `Server` is built with `src/Response/ResponseFactory.php`, the package's own Symfony `StreamedResponse` factory
@@ -64,8 +76,12 @@ accept either a path or a `FilesystemAdapter` instance.
 
 - `tests/TestCase.php` (Orchestra Testbench) loads `src/config/glideinabox.php` but overrides `base_url` to `''` and
   `max_image_size` to `50 * 50`. Test URLs therefore have no `/img` prefix.
+  To test a non-empty `base_url`, set it in `defineEnvironment()` as well as after `parent::setUp()`, because the
+  route prefix is read when the provider boots (see `tests/Feature/BaseUrlPrefixTest.php`).
 - `tests/ImageTestCase.php` copies `tests/fixtures/cat.png` onto the `public` disk; extend it for tests that need a
   real image.
+- Use PHPUnit's own test doubles (`createMock()`, `createStub()`), not Mockery: they are typed as the mocked class,
+  so PHPStan accepts them without an extension.
 - Because signing is off by default, a test that expects a 403 must set `glideinabox.signature_key` first (as
   `ImageResponseTest` does). Without it the request falls through to a 404, and `NotFoundHttpException` is itself an
   `HttpException`.

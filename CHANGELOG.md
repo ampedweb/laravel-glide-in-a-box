@@ -24,11 +24,19 @@ Types of changes
 
 ### Added
 * Ability to override image controller FQN via configuration
+* Dev dependency PHPStan, run at level 10 over `src` and `tests`.
 
 ### Changed
 * BREAKING - Url signing is now disabled by default.
 * Upgrade dev dependencies to PHPUnit 13, Orchestra Testbench 11 (Laravel 13), PHPMD 3, PDepend 3 and
   PHP_CodeSniffer 4. Running the test suite now needs PHP >= 8.4.1.
+* A `glideinabox` config value of the wrong type (array, object or bool) for `base_url`, `signature_key`, `source` or
+  `watermarks` now throws `InvalidArgumentException` naming the key, in place of a `TypeError` inside Glide.
+* `source => null` now falls back to `public_path('storage')` instead of throwing `TypeError`.
+* Query keys that PHP parses as integers (`?0=x`) are ignored, so a hand-made signed URL that includes one fails
+  signature validation. Glide never reads such keys and never generates them.
+* A default filesystem disk without a `getDriver()` method now throws `LogicException` with a clear message, in
+  place of an undefined-method `Error`.
 
 ## 1.0.0 - 2025-03-23
 
