@@ -15,6 +15,7 @@ class ImageTestCase extends TestCase
         $testImageFile = __DIR__ . '/fixtures/cat.png';
         $this->assertFileExists($testImageFile);
         $testImageFile = new File($testImageFile);
-        Storage::putFileAs('/public', $testImageFile, 'cat.png');
+        // Laravel 11+ roots the default disk at storage/app/private; Glide's source reads the public disk.
+        Storage::disk('public')->putFileAs('', $testImageFile, 'cat.png');
     }
 }

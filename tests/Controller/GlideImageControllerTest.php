@@ -4,15 +4,13 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 use AmpedWeb\GlideInABox\Controller\GlideImageController;
 use AmpedWeb\GlideInABox\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class GlideImageControllerTest extends TestCase
 {
-    /**
-     * @test
-     */
-
+    #[Test]
     public function it_throws_a_403_when_signature_validation_fails()
     {
         // Arrange
@@ -24,10 +22,7 @@ class GlideImageControllerTest extends TestCase
         $controller->image('foo');
     }
 
-    /**
-     * @test
-     */
-
+    #[Test]
     public function it_accepts_a_callback_to_handle_failed_signature_verification()
     {
         // Arrange
@@ -42,10 +37,7 @@ class GlideImageControllerTest extends TestCase
         $controller->image('foo');
     }
 
-    /**
-     * @test
-     */
-
+    #[Test]
     public function it_throws_a_404_by_default_when_image_not_found()
     {
         // Arrange
@@ -60,10 +52,7 @@ class GlideImageControllerTest extends TestCase
         $controller->image('foo');
     }
 
-    /**
-     * @test
-     */
-
+    #[Test]
     public function it_accepts_a_callback_to_handle_file_not_found()
     {
         // Arrange
