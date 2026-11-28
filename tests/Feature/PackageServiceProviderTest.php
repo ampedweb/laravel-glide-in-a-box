@@ -10,7 +10,9 @@ use AmpedWeb\GlideInABox\Providers\PackageServiceProvider;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use AmpedWeb\GlideUrl\FluentUrlBuilder;
 use Config;
+use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
 use League\Flysystem\Filesystem;
+use LogicException;
 use League\Glide\Api\Api;
 use League\Glide\Manipulators\Watermark;
 use League\Glide\Server;
@@ -81,5 +83,14 @@ class PackageServiceProviderTest extends TestCase
         ];
 
         $this->assertEqualsCanonicalizing($expected, $service->provides());
+    }
+
+    public function test_a_default_disk_without_get_driver_throws_a_logic_exception(): void
+    {
+        app()->instance(FilesystemContract::class, $this->createStub(FilesystemContract::class));
+
+        $this->expectException(LogicException::class);
+
+        app(Server::class);
     }
 }

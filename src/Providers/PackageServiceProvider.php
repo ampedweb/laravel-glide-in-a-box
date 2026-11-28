@@ -15,6 +15,7 @@ use League\Glide\Server;
 use League\Glide\ServerFactory;
 use League\Glide\Urls\UrlBuilder;
 use League\Glide\Urls\UrlBuilderFactory;
+use LogicException;
 use AmpedWeb\GlideInABox\Signatures\AlwaysValidSignature;
 use AmpedWeb\GlideInABox\Services\GlideSignatureValidationService;
 
@@ -87,7 +88,7 @@ class PackageServiceProvider extends ServiceProvider implements DeferrableProvid
                         ['request' => app('request')]
                     ),
                     'source' => $sourceFileSystem,
-                    'cache' => $app->make(Filesystem::class)->getDriver(),
+                    'cache' => $this->cacheFilesystem($app->make(Filesystem::class)),
                     'cache_path_prefix' => config('glideinabox.cache_path_prefix', '.cache'),
                     'base_url' => config('glideinabox.base_url', 'img'),
                     'defaults' => config('glideinabox.defaults', []),
@@ -115,6 +116,21 @@ class PackageServiceProvider extends ServiceProvider implements DeferrableProvid
         );
 
 
+    }
+
+    /**
+     * The disk contract has no getDriver(); checking for the method rather than a class keeps custom disks
+     * registered with Storage::extend() working.
+     */
+    private function cacheFilesystem(Filesystem $disk): mixed
+    {
+        if (!method_exists($disk, 'getDriver')) {
+            throw new LogicException(
+                'The default filesystem disk must provide getDriver() to be used as the Glide cache.'
+            );
+        }
+
+        return $disk->getDriver();
     }
 
     /**
