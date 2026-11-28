@@ -31,6 +31,21 @@ class GlideConfigTest extends TestCase
         self::assertSame('5', GlideConfig::baseUrl());
     }
 
+    public function test_false_is_returned_as_an_empty_string(): void
+    {
+        // env('X') gives bool false for "false" in .env, and PHP used to coerce it to ''.
+        Config::set('glideinabox.signature_key', false);
+
+        self::assertSame('', GlideConfig::signatureKey());
+    }
+
+    public function test_true_is_returned_as_one(): void
+    {
+        Config::set('glideinabox.base_url', true);
+
+        self::assertSame('1', GlideConfig::baseUrl());
+    }
+
     public function test_a_value_of_the_wrong_type_throws_naming_the_key(): void
     {
         Config::set('glideinabox.base_url', ['img']);

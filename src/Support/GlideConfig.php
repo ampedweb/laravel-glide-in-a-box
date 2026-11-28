@@ -40,12 +40,12 @@ final class GlideConfig
 
     private static function nullableString(string $key, mixed $value): ?string
     {
-        if ($value === null || is_string($value)) {
-            return $value;
+        if ($value === null) {
+            return null;
         }
 
-        // Ints and floats worked at the old call sites through PHP's scalar coercion, so they keep working.
-        if (is_int($value) || is_float($value)) {
+        // PHP's coercion made every scalar work at the old call sites (false to '', true to '1'), so it still does.
+        if (is_scalar($value)) {
             return (string) $value;
         }
 
