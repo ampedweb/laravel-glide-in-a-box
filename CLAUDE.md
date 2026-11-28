@@ -41,9 +41,12 @@ Everything is wired in `src/Providers/PackageServiceProvider.php` (auto-discover
 is a `DeferrableProvider`, so its bindings are built lazily and every binding reads `config('glideinabox.*')` at
 resolve time, not at register time. Any new binding must also be added to `provides()`.
 
-Config values that reach a typed parameter are read through `src/Support/GlideConfig.php` (`baseUrl()`,
-`signatureKey()`, `sourcePath()`, `watermarks()`), never `config()` directly. `null` gives the default, a string
-passes through, an int or float becomes a string, and any other type throws `InvalidArgumentException` naming the key.
+`base_url`, `signature_key`, `source` and `watermarks` are read through `src/Support/GlideConfig.php` (`baseUrl()`,
+`signatureKey()`, `sourcePath()`, `watermarks()`), not `config()`. `null` gives the default, any other scalar becomes
+a string as PHP's coercion did before (`false` gives `''`), and an array or object (other than a `FilesystemAdapter`
+for `watermarks`) throws `InvalidArgumentException` naming the key. The other keys in the `Server` binding
+(`cache_path_prefix`, `driver`, `max_image_size`, `presets` and others) still go to `ServerFactory` through
+`config()` unchecked.
 
 Request flow for `GET /{base_url}/{path}`:
 

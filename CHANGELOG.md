@@ -30,8 +30,9 @@ Types of changes
 * BREAKING - Url signing is now disabled by default.
 * Upgrade dev dependencies to PHPUnit 13, Orchestra Testbench 11 (Laravel 13), PHPMD 3, PDepend 3 and
   PHP_CodeSniffer 4. Running the test suite now needs PHP >= 8.4.1.
-* A `glideinabox` config value of the wrong type (array, object or bool) for `base_url`, `signature_key`, `source` or
-  `watermarks` now throws `InvalidArgumentException` naming the key, in place of a `TypeError` inside Glide.
+* An array or object `glideinabox` config value for `base_url`, `signature_key`, `source` or `watermarks` (other than
+  a `FilesystemAdapter` for `watermarks`) now throws `InvalidArgumentException` naming the key, in place of a
+  `TypeError` inside Glide. Scalar values, including `false` from `env()`, keep working as before.
 * `source => null` now falls back to `public_path('storage')` instead of throwing `TypeError`.
 * Query keys that PHP parses as integers (`?0=x`) are ignored, so a hand-made signed URL that includes one fails
   signature validation. Glide never reads such keys and never generates them.
