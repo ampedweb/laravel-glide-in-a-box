@@ -10,7 +10,7 @@ use AmpedWeb\GlideUrl\FluentUrlBuilder;
 
 class ImageResponseTest extends ImageTestCase
 {
-    public function testCustomImageResponse()
+    public function testCustomImageResponse(): void
     {
         $glideUrl = glide_url('/storage/cat.png')->custom(['w' => 200]);
 
@@ -22,7 +22,7 @@ class ImageResponseTest extends ImageTestCase
 
     }
 
-    public function testPresetImageResponse()
+    public function testPresetImageResponse(): void
     {
         $glideUrl = glide_url('cat.png')->preset('large')->url();
 
@@ -33,7 +33,7 @@ class ImageResponseTest extends ImageTestCase
         $imgResponse->assertHeader('content-type', 'image/png');
     }
 
-    public function testPresetImageResponseWithArray()
+    public function testPresetImageResponseWithArray(): void
     {
         $glideUrl = glide_url('cat.png')->preset(['large'])->url();
 
@@ -44,19 +44,20 @@ class ImageResponseTest extends ImageTestCase
         $imgResponse->assertHeader('content-type', 'image/png');
     }
 
-    public function testNoSignatureResponse()
+    public function testNoSignatureResponse(): void
     {
         Config::set("glideinabox.signature_key", '12345');
 
         $glideUrl = glide_url('cat.png')->preset(['large'])->url();
 
         //Lets remove our signature from the URL
-        $parsedUrl = parse_url($glideUrl);
-
-        $baseUrl = $parsedUrl['path'];
+        $baseUrl = parse_url($glideUrl, PHP_URL_PATH);
+        $query = parse_url($glideUrl, PHP_URL_QUERY);
+        self::assertIsString($baseUrl);
+        self::assertIsString($query);
 
         $queries = [];
-        parse_str($parsedUrl['query'],$queries);
+        parse_str($query, $queries);
 
         unset($queries['s']);
 
@@ -68,7 +69,7 @@ class ImageResponseTest extends ImageTestCase
         $imgResponse->assertForbidden();
     }
 
-    public function testUrlBuilderIsFluent()
+    public function testUrlBuilderIsFluent(): void
     {
         $glideUrl = glide_url('cat.png')->build();
 
@@ -79,7 +80,7 @@ class ImageResponseTest extends ImageTestCase
         $response->assertOk();
     }
 
-    public function testUrlBuilderIsStringable()
+    public function testUrlBuilderIsStringable(): void
     {
         $glideUrl = glide_url('cat.png')->build();
 

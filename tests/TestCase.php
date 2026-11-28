@@ -14,6 +14,7 @@ class TestCase extends OrchestraTestCase
         parent::setUp();
 
         $config = include __DIR__.'/../src/config/glideinabox.php';
+        self::assertIsArray($config);
 
         $config['base_url'] = '';
         $config['max_image_size'] = 50 * 50;

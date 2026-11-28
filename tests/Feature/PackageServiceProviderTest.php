@@ -9,8 +9,8 @@ use League\Glide\Signatures\Signature;
 use AmpedWeb\GlideInABox\Providers\PackageServiceProvider;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use AmpedWeb\GlideUrl\FluentUrlBuilder;
-use Config;
 use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
+use Illuminate\Support\Facades\Config;
 use League\Flysystem\Filesystem;
 use LogicException;
 use League\Glide\Api\Api;
@@ -20,7 +20,7 @@ use AmpedWeb\GlideInABox\Services\GlideSignatureValidationService;
 
 class PackageServiceProviderTest extends TestCase
 {
-    public function testWatermarksConfigurationIsParsed()
+    public function testWatermarksConfigurationIsParsed(): void
     {
         $watermarkPath = 'foo';
         $watermarkPathPrefix = 'bar';
@@ -28,7 +28,7 @@ class PackageServiceProviderTest extends TestCase
         Config::set('glideinabox.watermarks', $watermarkPath);
         Config::set('glideinabox.watermarks_path_prefix', $watermarkPathPrefix);
 
-        $server = $this->app->make(Server::class);
+        $server = app(Server::class);
 
 
         // This is completely sketchy.  Server::getApi() returns an
@@ -63,16 +63,16 @@ class PackageServiceProviderTest extends TestCase
         rmdir(__DIR__ . '/../../foo');
     }
 
-    public function testMakeFluentUrlBuilderBinding()
+    public function testMakeFluentUrlBuilderBinding(): void
     {
-        $glideUrl = $this->app->make(FluentUrlBuilder::class);
+        $glideUrl = app(FluentUrlBuilder::class);
 
         $this->assertInstanceOf(FluentUrlBuilder::class, $glideUrl);
     }
 
-    public function testServiceProvidesServer()
+    public function testServiceProvidesServer(): void
     {
-        $service = new PackageServiceProvider($this->app);
+        $service = new PackageServiceProvider(app());
 
         $expected = [
             Server::class,

@@ -21,12 +21,12 @@ class GlideSignatureValidationServiceTest extends TestCase
 
             $this->assertEquals('Signature is missing.', $e->getMessage());
 
-            return 'Signature has gone walkies!';
+            return true;
         };
 
         $response = $service->validate('/this/will/fail', ['w' => 200, 'h' => 200], callback: $callback);
 
-        $this->assertEquals('Signature has gone walkies!', $response);
+        $this->assertTrue($response);
     }
 
     public function test_validate_processes_callback_if_signature_is_invalid(): void
@@ -38,16 +38,16 @@ class GlideSignatureValidationServiceTest extends TestCase
 
             $this->assertEquals('Signature is not valid.', $e->getMessage());
 
-            return 'Signature is invalid';
+            return true;
         };
 
         $response = $service->validate('/this/will/fail', ['w' => 200, 'h' => 200, 's' => 'notvalidsig'], $callback);
 
-        $this->assertEquals('Signature is invalid', $response);
+        $this->assertTrue($response);
     }
 
 
-    public function test_403_response_is_thrown_when_signature_is_invalid_and_no_callback_is_provided()
+    public function test_403_response_is_thrown_when_signature_is_invalid_and_no_callback_is_provided(): void
     {
 
         $service = new GlideSignatureValidationService(new Signature('12345'));
