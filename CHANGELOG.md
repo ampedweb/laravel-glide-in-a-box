@@ -20,12 +20,15 @@ Types of changes
 * GlideServerServiceProvider - functionality now in central package service provider.
 * SignatureServiceProvider - functionality now in central package service provider.
 * SignatureServiceProvider - functionality now in central package service provider.
+* Dev dependency `sebastian/phpcpd`, which is abandoned.
 
 ### Added
 * Ability to override image controller FQN via configuration
 
 ### Changed
 * BREAKING - Url signing is now disabled by default.
+* Upgrade dev dependencies to PHPUnit 13, Orchestra Testbench 11 (Laravel 13), PHPMD 3, PDepend 3 and
+  PHP_CodeSniffer 4. Running the test suite now needs PHP >= 8.4.1.
 
 ## 1.0.0 - 2025-03-23
 

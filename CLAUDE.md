@@ -19,7 +19,7 @@ vendor/bin/phpunit --filter it_throws_a_404_by_default_when_image_not_found   # 
 vendor/bin/phpunit tests/Unit/ResponseFactoryTest.php                          # one file
 ```
 
-`phpcs`, `phpmd`, `phpcpd` and `pdepend` are in `require-dev` but have no config files in the repo. The only recorded
+`phpcs`, `phpmd` and `pdepend` are in `require-dev` but have no config files in the repo. The only recorded
 invocations are commented out in `Jenkinsfile` (for example
 `vendor/bin/phpcs --standard=PSR2 --extensions=php src`). There is no enforced static analysis gate.
 
@@ -27,8 +27,8 @@ invocations are commented out in `Jenkinsfile` (for example
 checkout is trusted with `mise trust`; the system `php` can be a different version. In a git worktree the copied
 `mise.toml` is untrusted, so call the PHP binary by path there instead of running `mise trust`.
 
-Under PHP 8.4 and 8.5 the suite prints deprecation notices from the Laravel 9 framework in `vendor/`; they are not
-failures.
+The dev dependencies (PHPUnit 13, Testbench 11 on Laravel 13) need PHP >= 8.4.1, although `composer.json` lets
+consumers install the package on PHP >= 8.1.
 
 ## Architecture
 
