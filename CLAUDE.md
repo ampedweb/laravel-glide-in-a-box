@@ -23,7 +23,12 @@ vendor/bin/phpunit tests/Unit/ResponseFactoryTest.php                          #
 invocations are commented out in `Jenkinsfile` (for example
 `vendor/bin/phpcs --standard=PSR2 --extensions=php src`). There is no enforced static analysis gate.
 
-Under PHP 8.4 the suite prints deprecation notices from the Laravel 9 framework in `vendor/`; they are not failures.
+`mise.toml` pins PHP 8.5. Run the commands above through `mise exec --` (or in a shell with mise activated) once the
+checkout is trusted with `mise trust`; the system `php` can be a different version. In a git worktree the copied
+`mise.toml` is untrusted, so call the PHP binary by path there instead of running `mise trust`.
+
+Under PHP 8.4 and 8.5 the suite prints deprecation notices from the Laravel 9 framework in `vendor/`; they are not
+failures.
 
 ## Architecture
 
