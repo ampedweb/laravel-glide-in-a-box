@@ -65,6 +65,35 @@ accept either a path or a `FilesystemAdapter` instance.
   `ImageResponseTest` does). Without it the request falls through to a 404, and `NotFoundHttpException` is itself an
   `HttpException`.
 
+## Branching and releases
+
+- `master` holds released code only. Only `dev` and hotfix branches merge into `master`, and every merge into
+  `master` is a release: it is tagged with a semantic version (major, minor or patch) and then pushed.
+- `dev` is the integration branch and is kept up to date with `master`. If `master` ever gains a commit that `dev`
+  lacks, merge `master` into `dev` straight away.
+- Feature branches start from `dev` and merge back into `dev` when done. Never branch a feature off `master`, and
+  never merge a feature branch into `master`.
+- Every task that changes files or behaviour is done on its own branch, including documentation and tooling
+  changes. Before the first change, create `feature/<slug>` from `dev`, with `<slug>` a short kebab-case name for
+  the task (`feature/branching-strategy`). Never commit task work directly to `dev` or `master`. The release and
+  hotfix steps below are the only exceptions, and they name the branch they commit to.
+- `dev` merges into `master` only when its changes are ready to be tagged. The release steps are:
+  1. On `dev`, move the `## [Unreleased]` entries in `CHANGELOG.md` under `## x.y.z - <date>`, leave an empty
+     `## [Unreleased]` above it, and commit.
+  2. Merge `dev` into `master`.
+  3. Tag that commit `vx.y.z`, as a lightweight tag with a `v` prefix to match earlier tags (`v1.0.0`).
+  4. Push `master` and the tag. Only the repository owner pushes.
+- A hotfix is an urgent fix to the released version that cannot wait for `dev`, because `dev` holds unreleased
+  work. It ships as a patch release without that work. The hotfix steps are:
+  1. Branch `hotfix/x.y.z` from `master`, named for the patch version it will become (`hotfix/1.0.1` after
+     `v1.0.0`).
+  2. Make the fix with a test, add its entry to `CHANGELOG.md` under `## x.y.z - <date>` directly below the
+     empty `## [Unreleased]`, and commit.
+  3. Merge the hotfix branch into `master` and tag that commit `vx.y.z`.
+  4. Merge `master` into `dev` straight away. In `CHANGELOG.md`, keep `dev`'s `## [Unreleased]` entries at the
+     top, with the patch section below them.
+  5. Push `master` and the tag (repository owner only), then delete the hotfix branch.
+
 ## Stale material
 
 These do not reflect the current code; do not rely on them without checking:
