@@ -23,6 +23,10 @@ class GlideSignatureValidationService implements SignatureValidationServiceInter
     }
 
 
+    /**
+     * @param array<string, mixed> $params
+     * @param (Closure(SignatureException): (Closure|bool))|null $callback
+     */
     public function validate(string $path, array $params = [], ?Closure $callback = null): Closure | bool
     {
 

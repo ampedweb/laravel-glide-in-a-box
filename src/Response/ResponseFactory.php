@@ -2,6 +2,7 @@
 
 namespace AmpedWeb\GlideInABox\Response;
 
+use DateTime;
 use League\Flysystem\FilesystemOperator;
 use Symfony\Component\HttpFoundation\Request;
 use League\Glide\Responses\ResponseFactoryInterface;
@@ -31,13 +32,13 @@ class ResponseFactory implements ResponseFactoryInterface
 
         $response = new StreamedResponse();
         $response->headers->set('Content-Type', $cache->mimeType($path));
-        $response->headers->set('Content-Length', $cache->fileSize($path));
+        $response->headers->set('Content-Length', (string) $cache->fileSize($path));
         $response->setPublic();
         $response->setMaxAge(31536000);
-        $response->setExpires(date_create()->modify('+1 years'));
+        $response->setExpires((new DateTime())->modify('+1 years'));
 
         if ($this->request) {
-            $response->setLastModified(date_create()->setTimestamp($cache->lastModified($path)));
+            $response->setLastModified((new DateTime())->setTimestamp($cache->lastModified($path)));
             $response->isNotModified($this->request);
         }
 

@@ -4,7 +4,9 @@ namespace AmpedWeb\GlideInABox\Providers;
 
 use League\Glide\Signatures\Signature;
 use AmpedWeb\GlideUrl\FluentUrlBuilder;
+use AmpedWeb\GlideInABox\Support\GlideConfig;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Contracts\Foundation\Application;
 use AmpedWeb\GlideInABox\Response\ResponseFactory;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
@@ -50,12 +52,12 @@ class PackageServiceProvider extends ServiceProvider implements DeferrableProvid
     {
 
         $this->app->singleton(Signature::class, function () {
-            return new Signature(config('glideinabox.signature_key') ?? '');
+            return new Signature(GlideConfig::signatureKey() ?? '');
         });
 
         $this->app->singleton(GlideSignatureValidationService::class, function () {
 
-            $signature = empty(config('glideinabox.signature_key')) ? new AlwaysValidSignature : $this->app->make(Signature::class);
+            $signature = empty(GlideConfig::signatureKey()) ? new AlwaysValidSignature : $this->app->make(Signature::class);
 
             return new GlideSignatureValidationService($signature);
         });
@@ -63,27 +65,27 @@ class PackageServiceProvider extends ServiceProvider implements DeferrableProvid
 
         $this->app->singleton(UrlBuilder::class, function () {
             return UrlBuilderFactory::create(
-                '/' . config('glideinabox.base_url') . '/',
-                config('glideinabox.signature_key')
+                '/' . GlideConfig::baseUrl() . '/',
+                GlideConfig::signatureKey()
             );
         });
 
         $this->app->bind(
             FluentUrlBuilder::class,
-            function ($app) {
+            function (Application $app) {
                 return new FluentUrlBuilder($app->make(UrlBuilder::class));
             }
         );
 
         $this->app->singleton(
             Server::class,
-            function ($app) {
+            function (Application $app) {
                 $sourceFileSystem = new LeagueFilesSystem(
-                    new LocalFilesystemAdapter(config('glideinabox.source', public_path('storage')))
+                    new LocalFilesystemAdapter(GlideConfig::sourcePath())
                 );
 
                 $serverConfig = [
-                    'response' => $app->makeWith(
+                    'response' => $app->make(
                         ResponseFactory::class,
                         ['request' => app('request')]
                     ),
@@ -98,7 +100,7 @@ class PackageServiceProvider extends ServiceProvider implements DeferrableProvid
                     'max_image_size' => config('glideinabox.max_image_size', null),
                 ];
 
-                $watermarkFilesystemPath = config('glideinabox.watermarks', null);
+                $watermarkFilesystemPath = GlideConfig::watermarks();
                 if ($watermarkFilesystemPath !== null) {
                     if ($watermarkFilesystemPath instanceof FilesystemAdapter) {
                         $serverConfig['watermarks'] = new LeagueFilesSystem($watermarkFilesystemPath);
@@ -136,7 +138,7 @@ class PackageServiceProvider extends ServiceProvider implements DeferrableProvid
     /**
      * Get the services provided by the provider.
      *
-     * @return array
+     * @return list<class-string>
      */
     public function provides(): array
     {

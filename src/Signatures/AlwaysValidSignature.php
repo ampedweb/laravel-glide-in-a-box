@@ -10,12 +10,20 @@ use League\Glide\Signatures\SignatureInterface;
 class AlwaysValidSignature implements SignatureInterface
 {
 
+    /**
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>
+     */
     public function addSignature(string $path, array $params): array
     {
         //Don't bother adding the signature param!
         return $params;
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     public function validateRequest(string $path, array $params): void
     {
         //Just don't throw anything for a valid request!

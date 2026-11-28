@@ -1,21 +1,21 @@
 <?php
 
 use AmpedWeb\GlideUrl\FluentUrlBuilder;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
+use Illuminate\Support\Stringable;
 use League\Glide\Urls\UrlBuilder;
 
 if (!function_exists('glide_url')) {
 
     /**
-     * @param null $path
+     * @param string|null $path
      *
-     * @return FluentUrlBuilder|string
+     * @return FluentUrlBuilder
      */
     function glide_url($path = null)
     {
 
-        $parsedPathClosure = function($path) {
+        $parsedPathClosure = function (string $path): Stringable {
             $parsedPath = $path;
             if (Str::startsWith($parsedPath, '/storage/')) {
                 $parsedPath = Str::replaceFirst('/storage/', '', $parsedPath);
@@ -23,11 +23,11 @@ if (!function_exists('glide_url')) {
             return Str::of($parsedPath)->replace('\\', '/');
         };
 
-        $urlClosure = function($url) {
+        $urlClosure = function (string $url): string {
           return url($url);
         };
 
-       $fluentUrlBuilder = App::make(FluentUrlBuilder::class);
+       $fluentUrlBuilder = app(FluentUrlBuilder::class);
 
         return $fluentUrlBuilder
                 ->setPath($path ?? '')
