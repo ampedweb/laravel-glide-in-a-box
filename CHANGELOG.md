@@ -38,6 +38,15 @@ Types of changes
   signature validation. Glide never reads such keys and never generates them.
 * A default filesystem disk without a `getDriver()` method now throws `LogicException` with a clear message, in
   place of an undefined-method `Error`.
+* BREAKING - Require `ampedweb/glide-url-helper` `^4.0` (was `^2.0`), `league/glide` `^4.2` directly (was `^3.0`
+  through the helper) and PHP >= 8.4 (was >= 8.1). Glide 4 brings Intervention Image 4.
+  * `glide_url()` returns the v4 builder. Code that uses its removed or renamed API, such as
+    `AmpedWeb\GlideUrl\Interfaces\*` (now `Enums\*`) or `Colour` (now `Color`), must change; see the 3.0.0 and 4.0.0
+    sections of the [glide-url-helper changelog](https://github.com/ampedweb/glide-url-helper/blob/v4.0.0/CHANGELOG.md).
+    URLs and signatures for the same input are unchanged.
+  * A `glideinabox.driver` that names an Intervention Image 3 driver class must name an Intervention Image 4 one.
+    `gd` and `imagick` keep working; Glide 4 also accepts `vips` and an array of driver options. See the
+    [Glide releases](https://github.com/thephpleague/glide/releases).
 
 ## 1.0.0 - 2025-03-23
 

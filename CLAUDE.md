@@ -32,8 +32,8 @@ invocations are commented out in `Jenkinsfile` (for example `vendor/bin/phpcs --
 checkout is trusted with `mise trust`; the system `php` can be a different version. In a git worktree the copied
 `mise.toml` is untrusted, so call the PHP binary by path there instead of running `mise trust`.
 
-The dev dependencies (PHPUnit 13, Testbench 11 on Laravel 13) need PHP >= 8.4.1, although `composer.json` lets
-consumers install the package on PHP >= 8.1.
+The dev dependencies (PHPUnit 13, Testbench 11 on Laravel 13) need PHP >= 8.4.1, and `composer.json` lets
+consumers install the package on PHP >= 8.4.
 
 ## Architecture
 
@@ -121,7 +121,7 @@ accept either a path or a `FilesystemAdapter` instance.
 
 These do not reflect the current code; do not rely on them without checking:
 
-- `Jenkinsfile` targets PHP 7.3 to 8.0 and checks out a different fork. `composer.json` requires PHP >= 8.1.
+- `Jenkinsfile` targets PHP 7.3 to 8.0 and checks out a different fork. `composer.json` requires PHP >= 8.4.
 - `README.md` lists PHP >= 7.3 and `league/glide-laravel`, which is no longer a dependency.
 - `docs/configuration.md` shows a Flysystem v1 `Local` adapter and a set `signature_key`; the shipped config uses a
   plain path and `null`.
