@@ -3,8 +3,9 @@
     "description": "Out of the box solution for Glide PHP for Laravel",
     "type": "library",
     "require": {
-        "ampedweb/glide-url-helper": "^2.0",
-        "php": ">=8.1"
+        "ampedweb/glide-url-helper": "^4.0",
+        "league/glide": "^4.2",
+        "php": ">=8.4"
     },
 
     "license": "MIT",
