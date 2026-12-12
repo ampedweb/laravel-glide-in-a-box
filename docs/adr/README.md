@@ -4,7 +4,7 @@ An architecture decision record (ADR) records one significant decision about thi
 it, the choice made, and the consequences that follow. ADRs explain why the code has its current shape. They are for
 contributors, so they live outside the published site in `docs/static-site/`.
 
-`CLAUDE.md` states when a change warrants an ADR and when it does not.
+`AGENTS.md` states when a change warrants an ADR and when it does not.
 
 ## Files
 
