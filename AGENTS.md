@@ -150,8 +150,8 @@ An exclusion overrides the criteria. A decision that reverses an earlier one wit
 Context names the earlier choice.
 
 To offer one, ask at the point the decision is made, in a plan's options or during implementation. Use the agent's
-structured question tool where it has one (for example `AskUserQuestion` in Claude Code); otherwise list the options
-in prose and wait for an answer. Give three options:
+structured question tool where it has one (for example `AskUserQuestion` in Claude Code); otherwise give the options
+as a numbered list and wait for an answer. Give three options:
 
 - **Write the ADR now**: add it on the current branch, committed according to the plan's commit choice.
 - **Record it as a follow-up**: list it in the plan doc or in the post-implementation notes.
