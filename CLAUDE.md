@@ -117,6 +117,45 @@ accept either a path or a `FilesystemAdapter` instance.
      the patch section below them.
   5. Push `main` and the tag (repository owner only), then delete the hotfix branch.
 
+## Architecture decision records
+
+An architecture decision record (ADR) records why a significant decision was made. ADRs live in `docs/adr/`;
+`docs/adr/README.md` gives the file naming, statuses and template.
+
+Offer an ADR when a decision meets at least two of these:
+
+- It is expensive to reverse: it changes the published config shape, a public class or helper, a dependency, or the
+  request flow.
+- Two or more viable approaches were weighed, and the reasons for rejecting the others would otherwise be lost.
+- It would surprise a newcomer, who would ask "why not just use X?".
+- It constrains several parts of the package, or every consumer of it.
+- It accepts a known trade-off, such as security for convenience or a cost in performance.
+
+Examples from this package's history: replacing `league/glide-symfony` with `src/Response/ResponseFactory.php`, and
+shipping with URL signing off by default.
+
+Do not offer an ADR when any of these holds:
+
+- The choice is easy to reverse or local to one class, such as a private method's name or a test's structure.
+- There was no real alternative.
+- Tooling enforces it, or a convention already recorded in this file covers it, such as using PHPUnit doubles instead
+  of Mockery.
+- It is how-to or reference material: usage docs, setup steps or configuration options.
+- It is still exploration, such as a spike or an unapproved plan.
+- It would backfill a past decision whose reasons are no longer known.
+
+An exclusion overrides the criteria. A decision that reverses an earlier one with no ADR gets a standalone ADR, whose
+Context names the earlier choice.
+
+To offer one, ask with `AskUserQuestion` at the point the decision is made, in a plan's options or during
+implementation. Give three options:
+
+- **Write the ADR now**: add it on the current branch, committed according to the plan's commit choice.
+- **Record it as a follow-up**: list it in the plan doc or in the post-implementation notes.
+- **No ADR**: do nothing further.
+
+Ask once per decision, and do not ask again about a decision that was answered "No ADR".
+
 ## Stale material
 
 These do not reflect the current code; do not rely on them without checking:
