@@ -16,6 +16,8 @@ Types of changes
 
 ## [Unreleased]
 
+## 2.0.0 - 2026-12-12
+
 ### Removed
 * GlideServerServiceProvider - functionality now in central package service provider.
 * SignatureServiceProvider - functionality now in central package service provider.
