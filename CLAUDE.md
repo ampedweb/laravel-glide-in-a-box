@@ -126,5 +126,6 @@ These do not reflect the current code; do not rely on them without checking:
 - `docs/static-site/configuration.md` shows a Flysystem v1 `Local` adapter and a set `signature_key`; the shipped
   config uses a plain path and `null`.
 
-`docs/static-site/` is a Jekyll site (just-the-docs theme) published to GitHub Pages. `CHANGELOG.md` follows Keep a
-Changelog; add entries under `[Unreleased]`.
+`docs/static-site/` is a Jekyll site (just-the-docs theme) published to GitHub Pages by
+`.github/workflows/pages.yml` on every push to `main`. `CHANGELOG.md` follows Keep a Changelog; add entries under
+`[Unreleased]`.
