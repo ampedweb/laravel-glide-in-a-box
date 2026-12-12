@@ -123,8 +123,8 @@ These do not reflect the current code; do not rely on them without checking:
 
 - `Jenkinsfile` targets PHP 7.3 to 8.0 and checks out a different fork. `composer.json` requires PHP >= 8.4.
 - `README.md` lists PHP >= 7.3 and `league/glide-laravel`, which is no longer a dependency.
-- `docs/configuration.md` shows a Flysystem v1 `Local` adapter and a set `signature_key`; the shipped config uses a
-  plain path and `null`.
+- `docs/static-site/configuration.md` shows a Flysystem v1 `Local` adapter and a set `signature_key`; the shipped
+  config uses a plain path and `null`.
 
-`docs/` is a Jekyll site (just-the-docs theme) published to GitHub Pages. `CHANGELOG.md` follows Keep a Changelog; add
-entries under `[Unreleased]`.
+`docs/static-site/` is a Jekyll site (just-the-docs theme) published to GitHub Pages. `CHANGELOG.md` follows Keep a
+Changelog; add entries under `[Unreleased]`.
