@@ -1,0 +1,187 @@
+<?php
+
+namespace AmpedWeb\GlideInABox\Tests\Feature;
+
+use AmpedWeb\GlideInABox\Controller\GlideImageController;
+use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
+use AmpedWeb\GlideInABox\Tests\ImageTestCase;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use League\Glide\Urls\UrlBuilderFactory;
+use Orchestra\Testbench\Attributes\DefineEnvironment;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+class MultipleServersTest extends ImageTestCase
+{
+    private const string OTHER_KEY = 'other-secret';
+
+    private string $otherSource;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        $this->otherSource = storage_path('framework/testing/glide-other-source');
+        File::ensureDirectoryExists($this->otherSource);
+        File::copy(__DIR__ . '/../fixtures/cat.png', $this->otherSource . '/only-other.png');
+        File::put($this->otherSource . '/cat.png', self::sevenByThreePng());
+
+        $this->configureServers(defaultSignatureKey: null, otherSignatureKey: null);
+    }
+
+    public function tearDown(): void
+    {
+        File::deleteDirectory($this->otherSource);
+        Storage::deleteDirectory('.cache');
+
+        parent::tearDown();
+    }
+
+    public function test_the_server_parameter_serves_from_that_servers_source(): void
+    {
+        $this->get('/only-other.png?w=10&server=otherserver')->assertOk();
+    }
+
+    public function test_without_the_server_parameter_the_default_server_serves(): void
+    {
+        $this->get('/only-other.png?w=10')->assertNotFound();
+    }
+
+    public function test_a_url_signed_with_the_servers_key_validates_with_server_appended(): void
+    {
+        $this->configureServers(defaultSignatureKey: null, otherSignatureKey: self::OTHER_KEY);
+
+        $this->get($this->signedUrl(self::OTHER_KEY, 'only-other.png', ['w' => '10']) . '&server=otherserver')
+            ->assertOk();
+    }
+
+    public function test_a_tampered_url_for_a_signed_server_is_forbidden(): void
+    {
+        $this->configureServers(defaultSignatureKey: null, otherSignatureKey: self::OTHER_KEY);
+
+        $url = $this->signedUrl(self::OTHER_KEY, 'only-other.png', ['w' => '10']);
+
+        $this->get(str_replace('w=10', 'w=11', $url) . '&server=otherserver')->assertForbidden();
+    }
+
+    /**
+     * @param array<string, mixed> $server
+     */
+    #[DataProvider('unknownServers')]
+    public function test_an_unknown_server_is_not_found(array $server): void
+    {
+        $this->get('/cat.png?' . http_build_query($server))->assertNotFound();
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function unknownServers(): array
+    {
+        return [
+            'an unconfigured key' => [['server' => 'nope']],
+            'an array' => [['server' => ['x']]],
+        ];
+    }
+
+    public function test_an_unknown_server_is_not_found_before_its_signature_is_checked(): void
+    {
+        $this->configureServers(defaultSignatureKey: 'default-secret', otherSignatureKey: self::OTHER_KEY);
+
+        $this->get('/cat.png?server=nope')->assertNotFound();
+    }
+
+    public function test_an_unknown_server_goes_to_the_file_not_found_callback(): void
+    {
+        request()->query->set('server', 'nope');
+        $controller = app(GlideImageController::class);
+        $controller->setFileNotFoundCallback(fn(\Throwable $e) => 'not found: ' . $e::class);
+
+        $result = $controller->image('cat.png');
+
+        self::assertIsString($result);
+        self::assertSame('not found: ' . UnknownServerException::class, $result);
+    }
+
+    public function test_an_unknown_server_without_a_callback_aborts_with_404(): void
+    {
+        request()->query->set('server', 'nope');
+
+        $this->expectException(NotFoundHttpException::class);
+
+        app(GlideImageController::class)->image('cat.png');
+    }
+
+    /**
+     * Regression check: ConvertEmptyStringsToNull already turns server= into null, which http_build_query drops from
+     * the signature, so this passed before multiple servers too.
+     */
+    public function test_an_empty_server_parameter_means_the_default_server(): void
+    {
+        $this->configureServers(defaultSignatureKey: 'default-secret', otherSignatureKey: null);
+
+        $this->get($this->signedUrl('default-secret', 'cat.png', ['w' => '10']) . '&server=')->assertOk();
+    }
+
+    public function test_each_server_caches_its_own_image_for_the_same_path(): void
+    {
+        $default = $this->get('/cat.png?w=7')->assertOk()->streamedContent();
+        $other = $this->get('/cat.png?w=7&server=otherserver')->assertOk()->streamedContent();
+
+        self::assertNotSame($default, $other);
+        self::assertSame([7, 3], array_slice((array) getimagesizefromstring($other), 0, 2));
+        self::assertNotEmpty(Storage::allFiles('.cache/otherserver'));
+    }
+
+    #[DefineEnvironment('usesImgBaseUrl')]
+    public function test_a_non_default_server_serves_under_the_base_url(): void
+    {
+        Config::set('glideinabox.base_url', 'img');
+
+        $this->get('/img/only-other.png?w=10&server=otherserver')->assertOk();
+    }
+
+    protected function usesImgBaseUrl(Application $app): void
+    {
+        // The route prefix is read when the provider boots, before setUp() runs.
+        Config::set('glideinabox.base_url', 'img');
+    }
+
+    private function configureServers(?string $defaultSignatureKey, ?string $otherSignatureKey): void
+    {
+        Config::set('glideinabox.servers', [
+            [
+                'server_key' => 'main',
+                'is_default' => true,
+                'source' => public_path('storage'),
+                'signature_key' => $defaultSignatureKey,
+            ],
+            [
+                'server_key' => 'otherserver',
+                'source' => $this->otherSource,
+                'signature_key' => $otherSignatureKey,
+            ],
+        ]);
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    private function signedUrl(string $key, string $path, array $params): string
+    {
+        return UrlBuilderFactory::create('/', $key)->getUrl($path, $params);
+    }
+
+    private static function sevenByThreePng(): string
+    {
+        $image = imagecreatetruecolor(7, 3);
+        self::assertNotFalse($image);
+        ob_start();
+        imagepng($image);
+
+        return (string) ob_get_clean();
+    }
+}
