@@ -89,6 +89,30 @@ class PackageServiceProviderTest extends TestCase
         $this->assertEqualsCanonicalizing($expected, $service->provides());
     }
 
+    public function test_with_a_servers_list_the_default_bindings_use_the_default_entrys_key(): void
+    {
+        Config::set('glideinabox.signature_key', 'top-level-ignored');
+        Config::set('glideinabox.servers', [
+            ['server_key' => 'other', 'signature_key' => 'other-secret'],
+            ['server_key' => 'main', 'is_default' => true, 'signature_key' => 'main-secret'],
+        ]);
+
+        $expected = (new Signature('main-secret'))->generateSignature('cat.png', ['w' => '1']);
+
+        self::assertSame($expected, app(Signature::class)->generateSignature('cat.png', ['w' => '1']));
+        self::assertStringContainsString('s=' . $expected, app(UrlBuilder::class)->getUrl('cat.png', ['w' => '1']));
+    }
+
+    public function test_an_app_rebinding_signature_changes_how_the_default_server_validates(): void
+    {
+        Config::set('glideinabox.signature_key', 'configured');
+        app()->instance(Signature::class, new Signature('rebound'));
+
+        $params = (new Signature('rebound'))->addSignature('cat.png', ['w' => '1']);
+
+        self::assertTrue(app(GlideSignatureValidationService::class)->validate('cat.png', $params));
+    }
+
     public function test_a_default_disk_without_get_driver_throws_a_logic_exception(): void
     {
         app()->instance(FilesystemContract::class, $this->createStub(FilesystemContract::class));

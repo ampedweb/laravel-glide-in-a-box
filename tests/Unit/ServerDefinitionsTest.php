@@ -39,6 +39,49 @@ class ServerDefinitionsTest extends TestCase
         self::assertNull(ServerDefinitions::fromConfig(['cache_path_prefix' => null])->default()->cachePathPrefix());
     }
 
+    /**
+     * These are the defaults the provider's config() calls used before multiple servers.
+     */
+    public function test_flat_config_with_keys_absent_keeps_the_single_server_defaults(): void
+    {
+        $default = ServerDefinitions::fromConfig([])->default();
+
+        self::assertNull($default->signatureKey);
+        self::assertSame(public_path('storage'), $default->source);
+        self::assertNull($default->watermarks);
+        self::assertSame('.watermarks', $default->watermarksPathPrefix);
+        self::assertSame([
+            'defaults' => [],
+            'presets' => [],
+            'driver' => 'gd',
+            'group_cache_in_folders' => true,
+            'max_image_size' => null,
+        ], $default->glideOptions());
+    }
+
+    public function test_flat_config_keys_set_to_null_reach_glide_as_null(): void
+    {
+        $default = ServerDefinitions::fromConfig([
+            'driver' => null,
+            'presets' => null,
+            'watermarks_path_prefix' => null,
+        ])->default();
+
+        self::assertNull($default->glideOptions()['driver']);
+        self::assertNull($default->glideOptions()['presets']);
+        self::assertNull($default->watermarksPathPrefix);
+    }
+
+    public function test_an_array_cache_prefix_throws_naming_its_path(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('glideinabox.servers.0.cache_path_prefix ');
+
+        ServerDefinitions::fromConfig(['servers' => [
+            ['server_key' => 'main', 'is_default' => true, 'cache_path_prefix' => ['.cache']],
+        ]]);
+    }
+
     public function test_a_servers_list_gives_one_definition_per_entry(): void
     {
         $definitions = ServerDefinitions::fromConfig(self::twoServers());
@@ -128,8 +171,10 @@ class ServerDefinitionsTest extends TestCase
         $definitions = ServerDefinitions::fromConfig(['signature_key' => 'secret', 'presets' => ['small' => []]]
             + self::twoServers());
 
-        self::assertNull($definitions->get('main')->signatureKey);
-        self::assertSame([], $definitions->get('main')->glideOptions()['presets']);
+        foreach (['main', 'otherserver'] as $key) {
+            self::assertNull($definitions->get($key)->signatureKey);
+            self::assertSame([], $definitions->get($key)->glideOptions()['presets']);
+        }
     }
 
     public function test_an_unknown_server_key_throws_unknown_server(): void
