@@ -67,7 +67,7 @@ key gives the default server. An `ImageServer` builds, each on first use, the Gl
 that builder keeps the path and parameters it is given. The resolver asks for the cache disk only when a Glide
 `Server` is built, so `glide_url()` never needs the disk. A server other than the default caches under
 `<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root.
-`docs/adr/0001-multiple-image-servers.md` records why.
+`docs/adr/0002-one-resolution-path-per-server.md` records why, and supersedes ADR 0001.
 
 Request flow for `GET /{base_url}/{path}`:
 
