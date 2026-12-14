@@ -20,7 +20,11 @@ Types of changes
 * Multiple image servers: a `servers` list in `config/glideinabox.php`, each entry keyed by `server_key` with
   exactly one `is_default`. `glide_url($path, $serverKey)` builds a URL for a named server, and requests pick their
   server with a `server` query parameter, which is not part of the signature.
-* `ServerResolverInterface::resolveServerByKey()`, bound in the container, which builds each server once.
+* `ServerResolverInterface::resolve($serverKey)`, bound in the container. It gives one `ImageServer` per server,
+  built once: the Glide `Server`, the signature validation service, the `UrlBuilder`, and a new `FluentUrlBuilder`
+  on each call. With no key it gives the default server.
+* `SignatureFactoryInterface`, bound in the container. It builds the one signature a server uses both to sign URLs
+  and to validate requests. Bind your own implementation to replace Glide's signature on every server.
 
 ### Changed
 * BREAKING - The `servers` list is the only config shape. A server setting at the top level of

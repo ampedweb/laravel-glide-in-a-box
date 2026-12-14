@@ -16,6 +16,8 @@ use AmpedWeb\GlideInABox\Signatures\AlwaysValidSignature;
 use AmpedWeb\GlideInABox\Services\GlideSignatureValidationService;
 use AmpedWeb\GlideInABox\Services\ServerResolver;
 use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
+use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
+use AmpedWeb\GlideInABox\Signatures\SignatureFactory;
 use AmpedWeb\GlideInABox\Support\ServerDefinition;
 use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 
@@ -54,17 +56,20 @@ class PackageServiceProvider extends ServiceProvider
             return ServerDefinitions::fromConfig((array) config('glideinabox'));
         });
 
+        $this->app->bind(SignatureFactoryInterface::class, SignatureFactory::class);
+
         $this->app->singleton(ServerResolverInterface::class, function (Application $app) {
             return new ServerResolver(
                 $app->make(ServerDefinitions::class),
+                $app->make(SignatureFactoryInterface::class),
                 $app->make(ResponseFactory::class, ['request' => app('request')]),
-                $this->cacheFilesystem($app->make(Filesystem::class)),
+                fn (): mixed => $this->cacheFilesystem($app->make(Filesystem::class)),
                 GlideConfig::baseUrl()
             );
         });
 
         $this->app->singleton(Server::class, function (Application $app) {
-            return $app->make(ServerResolverInterface::class)->resolveServerByKey($this->defaultServer()->key->value);
+            return $app->make(ServerResolverInterface::class)->resolve()->glide();
         });
 
         $this->app->singleton(Signature::class, function () {

@@ -59,7 +59,7 @@ class GlideImageController extends Controller
         [$server, $signatureValidation] = $definition === null
             ? [$this->server, $this->signatureValidation]
             : [
-                app(ServerResolverInterface::class)->resolveServerByKey($definition->key->value),
+                app(ServerResolverInterface::class)->resolve($definition->key->value)->glide(),
                 new GlideSignatureValidationService($definition->signature()),
             ];
 
