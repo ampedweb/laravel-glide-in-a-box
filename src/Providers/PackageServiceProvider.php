@@ -49,9 +49,10 @@ class PackageServiceProvider extends ServiceProvider
             return ServerDefinitions::fromConfig((array) config('glideinabox'));
         });
 
-        $this->app->bind(SignatureFactoryInterface::class, SignatureFactory::class);
+        // bindIf and singletonIf: these two are what an app replaces, and it can register its own before this.
+        $this->app->bindIf(SignatureFactoryInterface::class, SignatureFactory::class);
 
-        $this->app->singleton(ServerResolverInterface::class, function (Application $app) {
+        $this->app->singletonIf(ServerResolverInterface::class, function (Application $app) {
             return new ServerResolver(
                 $app->make(ServerDefinitions::class),
                 $app->make(SignatureFactoryInterface::class),

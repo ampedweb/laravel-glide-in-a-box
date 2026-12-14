@@ -5,6 +5,9 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 
 use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
+use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
+use AmpedWeb\GlideInABox\Providers\PackageServiceProvider;
+use AmpedWeb\GlideInABox\Tests\Doubles\ServerNameSignatureFactory;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
 use Illuminate\Support\Facades\Config;
@@ -56,6 +59,21 @@ class PackageServiceProviderTest extends TestCase
 
         /* Clean up created directory.  Yes, really. */
         rmdir(__DIR__ . '/../../foo');
+    }
+
+    /**
+     * An app that registers this provider by hand, after its own, must not lose what it bound.
+     */
+    public function test_the_apps_own_signature_factory_and_resolver_survive_the_provider_registering_after_them(): void
+    {
+        $resolver = $this->createStub(ServerResolverInterface::class);
+        app()->bind(SignatureFactoryInterface::class, ServerNameSignatureFactory::class);
+        app()->instance(ServerResolverInterface::class, $resolver);
+
+        (new PackageServiceProvider(app()))->register();
+
+        self::assertInstanceOf(ServerNameSignatureFactory::class, app(SignatureFactoryInterface::class));
+        self::assertSame($resolver, app(ServerResolverInterface::class));
     }
 
     public function test_a_default_disk_without_get_driver_throws_a_logic_exception(): void
