@@ -51,6 +51,8 @@ class HttpBootRouteTest extends TestCase
     {
         $app = Application::configure(basePath: default_skeleton_path())
             ->withProviders([PackageServiceProvider::class])
+            // Discovered dev packages resolve the exception handler while they register, as in a real app.
+            ->withExceptions()
             ->create();
 
         $app->make(Kernel::class)->bootstrap();
