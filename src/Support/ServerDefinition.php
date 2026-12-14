@@ -56,7 +56,10 @@ final readonly class ServerDefinition
         return new self(
             key: ServerKey::fromConfig($configPath . '.server_key', $config['server_key'] ?? null),
             isDefault: ($config['is_default'] ?? false) === true,
-            signatureKey: GlideConfig::nullableString($configPath . '.signature_key', $config['signature_key'] ?? null),
+            signatureKey: GlideConfig::signatureKeyValue(
+                $configPath . '.signature_key',
+                $config['signature_key'] ?? null
+            ),
             source: GlideConfig::nullableString($configPath . '.source', $config['source'] ?? null)
                 ?? public_path('storage'),
             watermarks: GlideConfig::watermarksValue($configPath . '.watermarks', $config['watermarks'] ?? null),
@@ -87,7 +90,7 @@ final readonly class ServerDefinition
 
     public function signature(): SignatureInterface
     {
-        return empty($this->signatureKey) ? new AlwaysValidSignature() : new Signature($this->signatureKey);
+        return $this->signatureKey === null ? new AlwaysValidSignature() : new Signature($this->signatureKey);
     }
 
     /**

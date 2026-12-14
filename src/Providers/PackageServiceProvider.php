@@ -74,7 +74,7 @@ class PackageServiceProvider extends ServiceProvider
         // still changes how the default server validates.
         $this->app->singleton(GlideSignatureValidationService::class, function () {
 
-            $signature = empty($this->defaultServer()->signatureKey)
+            $signature = $this->defaultServer()->signatureKey === null
                 ? new AlwaysValidSignature
                 : $this->app->make(Signature::class);
 

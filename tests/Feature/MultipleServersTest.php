@@ -59,6 +59,15 @@ class MultipleServersTest extends ImageTestCase
         $this->get(str_replace('w=10', 'w=11', $url) . '&server=otherserver')->assertForbidden();
     }
 
+    public function test_a_signature_key_of_zero_is_checked_on_every_server(): void
+    {
+        $this->configureServers(defaultSignatureKey: '0', otherSignatureKey: '0');
+
+        $this->get('/cat.png?w=10')->assertForbidden();
+        $this->get('/only-other.png?w=10&server=otherserver')->assertForbidden();
+        $this->get($this->signedUrl('0', 'cat.png', ['w' => '10']))->assertOk();
+    }
+
     /**
      * @param array<string, mixed> $server
      */

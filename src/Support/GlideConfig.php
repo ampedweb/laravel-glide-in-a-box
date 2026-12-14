@@ -30,6 +30,25 @@ final class GlideConfig
     }
 
     /**
+     * Only null turns signing off. An empty key would sign URLs with nothing secret, so it is refused.
+     *
+     * @param string $configPath The full config path named in the exception.
+     */
+    public static function signatureKeyValue(string $configPath, mixed $value): ?string
+    {
+        $key = self::nullableString($configPath, $value);
+
+        if ($key === '') {
+            throw new InvalidArgumentException(sprintf(
+                'Config value %s must not be an empty string. Use null to turn signing off.',
+                $configPath
+            ));
+        }
+
+        return $key;
+    }
+
+    /**
      * @param string $configPath The full config path named in the exception, for example glideinabox.source.
      */
     public static function nullableString(string $configPath, mixed $value): ?string

@@ -116,17 +116,42 @@ class ServerDefinitionsTest extends TestCase
     {
         $definitions = ServerDefinitions::fromConfig(['servers' => [
             ['server_key' => 'main', 'is_default' => true, 'signature_key' => null],
-            ['server_key' => 'empty', 'signature_key' => ''],
+            ['server_key' => 'zero', 'signature_key' => '0'],
             ['server_key' => 'signed', 'signature_key' => 'secret'],
         ]]);
 
         self::assertInstanceOf(AlwaysValidSignature::class, $definitions->get('main')->signature());
-        self::assertInstanceOf(AlwaysValidSignature::class, $definitions->get('empty')->signature());
+        self::assertInstanceOf(Signature::class, $definitions->get('zero')->signature());
         self::assertInstanceOf(Signature::class, $definitions->get('signed')->signature());
         self::assertSame(
             (new Signature('secret'))->generateSignature('cat.png', ['w' => '10']),
             $definitions->get('signed')->signature()->addSignature('cat.png', ['w' => '10'])['s']
         );
+    }
+
+    /**
+     * An empty key used to sign URLs while nothing checked them. Only null turns signing off.
+     */
+    #[DataProvider('emptySignatureKeys')]
+    public function test_an_empty_signature_key_throws_naming_its_path(mixed $key): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('glideinabox.servers.0.signature_key must not be an empty string');
+
+        ServerDefinitions::fromConfig(['servers' => [
+            ['server_key' => 'main', 'is_default' => true, 'signature_key' => $key],
+        ]]);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function emptySignatureKeys(): array
+    {
+        return [
+            'an empty string' => [''],
+            'false, which is cast to an empty string' => [false],
+        ];
     }
 
     /**

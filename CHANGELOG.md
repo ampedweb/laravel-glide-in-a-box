@@ -40,6 +40,12 @@ Types of changes
 * An array `cache_path_prefix` now throws `InvalidArgumentException` naming its config path, in place of a
   `TypeError` inside Glide.
 
+### Security
+* BREAKING - A `signature_key` of `''` now throws `InvalidArgumentException` naming its config path; `false` is cast
+  to `''` and throws too. Before, such a key signed URLs while nothing checked the signature, so a blank key in
+  `.env` left images unsigned with no error. Only `null` turns signing off.
+* A `signature_key` of `'0'` is now checked on requests. Before, PHP's `empty()` treated it as no key.
+
 ### Fixed
 * The image route is now registered in every request. Since 2.0.0 the package's service provider was deferred, so
   in a web request without cached routes the route did not exist when the URL was matched, and images returned 404.
