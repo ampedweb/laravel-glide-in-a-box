@@ -41,17 +41,5 @@ return [
                 ]
             ],
         ],
-        /*
-        [
-            'server_key'        => 'otherserver',
-            'signature_key'     => null,
-            'cache_path_prefix' => '.cache',
-            'source'            => storage_path('app/otherserver'),
-            'max_image_size'    => 2000 * 2000,
-            'presets'           => [
-                'small' => ['w' => 200, 'h' => 200, 'fit' => 'crop'],
-            ],
-        ],
-        */
     ],
 ];

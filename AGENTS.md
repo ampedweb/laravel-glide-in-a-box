@@ -42,8 +42,9 @@ consumers install the package on PHP >= 8.4.
 Everything is wired in `src/Providers/PackageServiceProvider.php` (auto-discovered via `extra.laravel.providers`). It
 is not deferred: it registers the image route and merges the package's config, and both must happen before a request
 is routed. It binds three things, each built on first use: `ServerDefinitions` (the server settings, read once),
-`SignatureFactoryInterface` and `ServerResolverInterface`. It binds no Glide class. Everything that belongs to a
-server comes from the resolver.
+`SignatureFactoryInterface` and `ServerResolverInterface`. The last two are what an app replaces, so they use
+`bindIf` and `singletonIf` and an app's own, bound earlier, are kept. It binds no Glide class. Everything that belongs
+to a server comes from the resolver.
 
 `register()` merges `src/config/glideinabox.php` under the app's config with `mergeConfigFrom`, which merges the top
 level only, so an app's `servers` list replaces the shipped one whole.
@@ -78,7 +79,8 @@ Request flow for `GET /{base_url}/{path}`:
    `glide_url()` adds after signing. It asks its `ServerResolverInterface` for the requested server: a missing or
    empty `server` means the default. An unknown or non-string `server` goes straight to the file-not-found callback
    or `abort(404)`, before the signature is checked, so a signed install gives 404, not 403. It then calls that
-   server's `signatureValidation()->validate()`. On failure it calls the controller's signature-failed callback if
+   server's `signatureValidation()->validate()`, with the path given a leading slash, because that is the path the
+   `UrlBuilder` signed. On failure it calls the controller's signature-failed callback if
    set, otherwise `abort(403)`. `image()` ignores what `validate()` returns, so a callback that returns, rather than
    throwing or aborting, lets the request carry on and the image is served. The callback is documented as returning
    `Closure|bool`; a callback that returns nothing throws `TypeError` once signing is on.

@@ -336,3 +336,22 @@ No step acts outside the local checkout. Tagging, merging into `main` and pushin
 6. A custom `SignatureFactoryInterface` bound in the container signs URLs and validates requests for every server.
 7. Default-server URLs and cache paths are unchanged from `dev`. Checked by the parity cases in Stage 4 and the
    cache-prefix cases in `tests/Unit/ServerDefinitionsTest.php`.
+
+## 7. Deviations and follow-up commits
+
+Recorded after implementation.
+
+- **Stage 3, test base class.** `tests/TestCase.php` sets `base_url` with
+  `#[WithConfig('glideinabox.base_url', '', defer: false)]`, not in `defineEnvironment()`. Testbench runs
+  `defineEnvironment()` after the `#[DefineEnvironment]` methods (`TestingFeature::run()` calls the attribute closure
+  first), so setting `''` there overrode every test that needs `img`.
+- **Stage 3, top-level check.** It refuses `server_key` and `is_default` as well as the ten settings Option 1 lists,
+  because both are settings of a server entry.
+- **Fact 14** was read, not run, when the plan was approved. A run has since confirmed it: with `base_url` `''`,
+  `GET /hello` in an app matches `glideinabox.image`.
+- **Follow-up commits**, made after the stages and not amended into them:
+  - `test: bind the exception handler in the http boot test`. The Stage 1 test errored on a freshly purged Testbench
+    skeleton.
+  - `fix: validate a request against the path its url was signed with`. Found by the post-implementation review.
+  - `fix: keep a signature factory or resolver the app bound first`. Found by the same review.
+  - A documentation commit for the review's other findings.

@@ -202,7 +202,7 @@ One server's objects
 --------
 
 `AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface` gives everything that belongs to one server. The package
-binds nothing else for you to resolve:
+binds no Glide class of its own:
 
 ```php
 $server = app(ServerResolverInterface::class)->resolve('avatars');   // no argument gives the default server
@@ -224,6 +224,10 @@ every server:
 ```php
 $this->app->bind(SignatureFactoryInterface::class, MySignatureFactory::class);
 ```
+
+Both calls get the same path, with `base_url` and a leading slash, such as `/img/cat.png`. The parameters differ in
+type: `addSignature()` gets them as your code wrote them (`['w' => 200]`), and `validateRequest()` gets them as
+strings from the query (`['w' => '200']`). Compare them as strings, as `http_build_query()` does.
 
 ```php
 final class MySignatureFactory implements SignatureFactoryInterface
@@ -257,14 +261,17 @@ Upgrading from 2.x
 ============
 
 1. Run `php artisan clear-compiled`. The package's service provider is no longer deferred, and a compiled
-   `bootstrap/cache/services.php` keeps treating it as deferred until it is rebuilt.
+   `bootstrap/cache/services.php` keeps treating it as deferred until it is rebuilt. If you cache config or routes,
+   rebuild both (`php artisan config:cache`, `php artisan route:cache`): a config cache built on 2.x does not hold
+   the package's merged settings, so no server is found.
 2. Move your server settings into the `servers` list. In 2.x they sat at the top level of
    `config/glideinabox.php`. Add a `servers` list holding one entry with `'server_key' => 'default'` and
    `'is_default' => true`, and move every setting except `base_url` and `imageController` into that entry. Until you do, the first image request or `glide_url()` call throws
    `InvalidArgumentException` naming the setting to move. The URLs and cached images of that server do not change.
 3. Check each `signature_key`. An empty string now throws. Use `null` to turn signing off, or set a real key.
-4. If you never published the config, images are now served under `/img`, not the site root. Publish the config and
-   set `base_url` to keep your old URLs.
+4. If you never published the config, you now get the shipped settings. Images are served under `/img`, not the
+   site root; images larger than 2000 by 2000 pixels are refused, where there was no limit; and the presets `small`
+   and `medium` exist. Publish the config to change any of these, and set `base_url` to keep your old URLs.
 5. If your controller extends `GlideImageController` and has its own constructor, change it to take
    `ServerResolverInterface` and pass it to the parent. The `$server` and `$signatureValidation` properties are gone:
    use `$this->servers->resolve()`.

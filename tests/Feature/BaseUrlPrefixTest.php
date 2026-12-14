@@ -7,14 +7,6 @@ use Illuminate\Support\Facades\Config;
 
 class BaseUrlPrefixTest extends ImageTestCase
 {
-    public function setUp(): void
-    {
-        parent::setUp();
-
-        // The parent resets base_url to '' after boot; the URL builder reads it lazily, so set it again.
-        Config::set('glideinabox.base_url', 'img');
-    }
-
     protected function defineEnvironment($app): void
     {
         // The route prefix is read when the provider boots, before setUp() runs.

@@ -23,19 +23,25 @@ Types of changes
 * `ServerResolverInterface::resolve($serverKey)`, bound in the container. It gives one `ImageServer` per server,
   built once: the Glide `Server`, the signature validation service, the `UrlBuilder`, and a new `FluentUrlBuilder`
   on each call. With no key it gives the default server.
-* `SignatureFactoryInterface`, bound in the container. It builds the one signature a server uses both to sign URLs
-  and to validate requests. Bind your own implementation to replace Glide's signature on every server.
+* `SignatureFactoryInterface`, bound in the container to `AmpedWeb\GlideInABox\Signatures\SignatureFactory`. It
+  builds the one signature a server uses both to sign URLs and to validate requests. Bind your own implementation to
+  replace Glide's signature on every server.
+* `GlideConfig::signatureKeyValue()`, which reads a `signature_key` and refuses an empty one, and
+  `ServerDefinition::settingNames()`, the names a server entry can hold.
 
 ### Changed
 * BREAKING - The `servers` list is the only config shape. A server setting at the top level of
-  `config/glideinabox.php` (`signature_key`, `source`, `watermarks`, `watermarks_path_prefix`, `cache_path_prefix`,
-  `defaults`, `presets`, `driver`, `group_cache_in_folders` or `max_image_size`) now throws
+  `config/glideinabox.php` (`server_key`, `is_default`, `signature_key`, `source`, `watermarks`,
+  `watermarks_path_prefix`, `cache_path_prefix`, `defaults`, `presets`, `driver`, `group_cache_in_folders` or
+  `max_image_size`) now throws
   `InvalidArgumentException` naming it, the first time an image is requested or `glide_url()` is called. To upgrade,
   move every setting except `base_url` and `imageController` into one `servers` entry with
   `'server_key' => 'default'` and `'is_default' => true`. URLs and cached images of that server are unchanged.
 * BREAKING - The package's own config file is now merged under the app's. An app that has not published the config
-  serves images under `/img`, where it used the site root before, and a published config with no `base_url` gets
-  `img`. Set `'base_url' => ''` to keep the root.
+  gets the shipped settings: images are served under `/img`, where the site root was used before, `max_image_size`
+  is `2000 * 2000`, where there was no limit, and the presets `small` and `medium` exist. A published config with no
+  `base_url` gets `img`; set `'base_url' => ''` to keep the root. An app that caches config or routes must rebuild
+  both after upgrading, because a config cache built on 2.x holds none of the merged settings.
 * BREAKING - `GlideImageController::__construct()` now takes `ServerResolverInterface`, in place of `Server` and
   `GlideSignatureValidationService`, and the `$server` and `$signatureValidation` properties are removed. A
   controller subclass with its own constructor must pass the resolver to `parent::__construct()`; a subclass
@@ -65,6 +71,8 @@ Types of changes
 * A `signature_key` of `'0'` is now checked on requests. Before, PHP's `empty()` treated it as no key.
 
 ### Fixed
+* A request is now validated against the same path its URL was signed with, leading slash included. With an empty
+  `base_url` the two differed. Glide's own signature trims the slash, so only a custom signature was affected.
 * The image route is now registered in every request. Since 2.0.0 the package's service provider was deferred, so
   in a web request without cached routes the route did not exist when the URL was matched, and images returned 404.
   The provider is no longer deferred. After upgrading, run `php artisan clear-compiled`: a compiled

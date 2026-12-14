@@ -12,7 +12,7 @@ use League\Flysystem\FilesystemAdapter;
 final readonly class ServerDefinition
 {
     /**
-     * Options handed to Glide's ServerFactory as they are, unchecked, as the flat config always was.
+     * Options handed to Glide's ServerFactory as they are, unchecked.
      */
     private const array PASS_THROUGH_OPTIONS = [
         'defaults' => [],
@@ -52,7 +52,7 @@ final readonly class ServerDefinition
 
     /**
      * @param array<mixed> $config      One server's settings, with its server_key and is_default.
-     * @param string       $configPath  Where those settings live, for error messages: glideinabox for the flat config.
+     * @param string       $configPath  Where those settings live, for error messages: glideinabox.servers.0.
      */
     public static function fromArray(array $config, string $configPath): self
     {
