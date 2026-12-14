@@ -17,21 +17,6 @@ final class GlideConfig
         return self::nullableString('glideinabox.base_url', config('glideinabox.base_url')) ?? '';
     }
 
-    public static function signatureKey(): ?string
-    {
-        return self::nullableString('glideinabox.signature_key', config('glideinabox.signature_key'));
-    }
-
-    public static function sourcePath(): string
-    {
-        return self::nullableString('glideinabox.source', config('glideinabox.source')) ?? public_path('storage');
-    }
-
-    public static function watermarks(): FilesystemAdapter|string|null
-    {
-        return self::watermarksValue('glideinabox.watermarks', config('glideinabox.watermarks'));
-    }
-
     /**
      * @param string $configPath The full config path named in the exception, for example glideinabox.source.
      */

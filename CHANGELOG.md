@@ -40,6 +40,10 @@ Types of changes
 * An array `cache_path_prefix` now throws `InvalidArgumentException` naming its config path, in place of a
   `TypeError` inside Glide.
 
+### Removed
+* `GlideConfig::signatureKey()`, `sourcePath()` and `watermarks()`. Each server's settings are now read through
+  `ServerDefinitions`, and `GlideConfig::nullableString()` and `watermarksValue()` keep the same coercion rules.
+
 ## 2.0.0 - 2026-12-12
 
 ### Removed

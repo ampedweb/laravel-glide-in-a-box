@@ -34,9 +34,7 @@ class GlideConfigTest extends TestCase
     public function test_false_is_returned_as_an_empty_string(): void
     {
         // env('X') gives bool false for "false" in .env, and PHP used to coerce it to ''.
-        Config::set('glideinabox.signature_key', false);
-
-        self::assertSame('', GlideConfig::signatureKey());
+        self::assertSame('', GlideConfig::nullableString('glideinabox.signature_key', false));
     }
 
     public function test_true_is_returned_as_one(): void
@@ -56,53 +54,30 @@ class GlideConfigTest extends TestCase
         GlideConfig::baseUrl();
     }
 
-    public function test_signature_key_returns_the_configured_string(): void
+    public function test_a_string_is_returned_unchanged(): void
     {
-        Config::set('glideinabox.signature_key', '12345');
-
-        self::assertSame('12345', GlideConfig::signatureKey());
+        self::assertSame('12345', GlideConfig::nullableString('glideinabox.signature_key', '12345'));
     }
 
-    public function test_signature_key_defaults_to_null(): void
+    public function test_null_is_returned_as_null(): void
     {
-        Config::set('glideinabox.signature_key', null);
-
-        self::assertNull(GlideConfig::signatureKey());
-    }
-
-    public function test_source_path_returns_the_configured_string(): void
-    {
-        Config::set('glideinabox.source', '/srv/images');
-
-        self::assertSame('/srv/images', GlideConfig::sourcePath());
-    }
-
-    public function test_source_path_defaults_to_public_storage_when_null(): void
-    {
-        Config::set('glideinabox.source', null);
-
-        self::assertSame(public_path('storage'), GlideConfig::sourcePath());
+        self::assertNull(GlideConfig::nullableString('glideinabox.signature_key', null));
     }
 
     public function test_watermarks_returns_a_filesystem_adapter_unchanged(): void
     {
         $adapter = $this->createStub(FilesystemAdapter::class);
-        Config::set('glideinabox.watermarks', $adapter);
 
-        self::assertSame($adapter, GlideConfig::watermarks());
+        self::assertSame($adapter, GlideConfig::watermarksValue('glideinabox.watermarks', $adapter));
     }
 
     public function test_watermarks_returns_a_configured_path(): void
     {
-        Config::set('glideinabox.watermarks', 'watermarks');
-
-        self::assertSame('watermarks', GlideConfig::watermarks());
+        self::assertSame('watermarks', GlideConfig::watermarksValue('glideinabox.watermarks', 'watermarks'));
     }
 
     public function test_watermarks_defaults_to_null(): void
     {
-        Config::set('glideinabox.watermarks', null);
-
-        self::assertNull(GlideConfig::watermarks());
+        self::assertNull(GlideConfig::watermarksValue('glideinabox.watermarks', null));
     }
 }
