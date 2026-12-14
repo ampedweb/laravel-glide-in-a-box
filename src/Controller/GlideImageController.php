@@ -46,8 +46,12 @@ class GlideImageController extends Controller
             return $this->imageNotFound($e);
         }
 
+        // The URL builder signs the path with its leading slash, so the same path is validated. Glide's own
+        // signature trims it and never showed the difference; an app's own signature might not.
+        $signedPath = '/' . ltrim($path, '/');
+
         //If we don't pass validation this will "abort" or call our callback if we have one
-        $server->signatureValidation()->validate($path, $params, $this->signatureFailedCallback);
+        $server->signatureValidation()->validate($signedPath, $params, $this->signatureFailedCallback);
 
         // Built outside the try below: a server that cannot be built is a fault in the app, not a missing image.
         $glide = $server->glide();

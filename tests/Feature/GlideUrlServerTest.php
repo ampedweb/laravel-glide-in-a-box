@@ -5,6 +5,7 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
 use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
 use AmpedWeb\GlideInABox\Tests\Concerns\ConfiguresTwoServers;
+use AmpedWeb\GlideInABox\Tests\Doubles\PathBoundSignatureFactory;
 use AmpedWeb\GlideInABox\Tests\Doubles\ServerNameSignatureFactory;
 use AmpedWeb\GlideInABox\Tests\ImageTestCase;
 use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
@@ -64,6 +65,26 @@ class GlideUrlServerTest extends ImageTestCase
         self::assertSame('signed-for-otherserver', $this->queryOf($other)['s'] ?? null);
         $this->get($default)->assertOk();
         $this->get($other)->assertOk();
+    }
+
+    /**
+     * The URL builder signs /cat.png. A request must be validated against that same path, slash included.
+     */
+    public function test_a_signature_that_reads_the_path_as_given_accepts_the_urls_it_signed(): void
+    {
+        app()->instance(SignatureFactoryInterface::class, new PathBoundSignatureFactory());
+
+        $this->get(glide_url('cat.png')->custom(['w' => 10]))->assertOk();
+        $this->get(glide_url('only-other.png', 'otherserver')->custom(['w' => 10]))->assertOk();
+    }
+
+    #[DefineEnvironment('usesImgBaseUrl')]
+    public function test_a_signature_that_reads_the_path_as_given_accepts_its_urls_under_a_base_url(): void
+    {
+        app()->instance(SignatureFactoryInterface::class, new PathBoundSignatureFactory());
+
+        $this->get(glide_url('cat.png')->custom(['w' => 10]))->assertOk();
+        $this->get(glide_url('only-other.png', 'otherserver')->custom(['w' => 10]))->assertOk();
     }
 
     public function test_each_call_gives_a_builder_that_shares_nothing_with_the_last(): void
