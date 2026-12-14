@@ -8,6 +8,7 @@ use AmpedWeb\GlideInABox\Tests\ImageTestCase;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Config;
 use League\Glide\Signatures\Signature;
+use League\Glide\Urls\UrlBuilderFactory;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -44,6 +45,19 @@ class GlideUrlServerTest extends ImageTestCase
     {
         self::assertArrayNotHasKey('server', $this->queryOf(glide_url('cat.png', 'main')->custom(['w' => 10])));
         self::assertArrayNotHasKey('server', $this->queryOf(glide_url('cat.png')->custom(['w' => 10])));
+    }
+
+    /**
+     * The URL glide_url() built before multiple servers, for the same config.
+     */
+    #[DataProvider('signatureKeys')]
+    public function test_a_default_server_url_is_unchanged(?string $key): void
+    {
+        $this->configureServers(defaultSignatureKey: $key, otherSignatureKey: null);
+        $expected = url(UrlBuilderFactory::create('//', $key)->getUrl('cat.png', ['w' => 5]));
+
+        self::assertSame($expected, glide_url('cat.png')->custom(['w' => 5]));
+        self::assertSame($expected, glide_url('cat.png', 'main')->custom(['w' => 5]));
     }
 
     public function test_an_unknown_server_throws_where_the_url_is_built(): void
@@ -83,10 +97,11 @@ class GlideUrlServerTest extends ImageTestCase
     }
 
     #[DefineEnvironment('usesImgBaseUrl')]
-    public function test_a_signed_url_for_another_server_validates_under_the_base_url(): void
+    #[DataProvider('signatureKeys')]
+    public function test_a_url_for_another_server_is_served_under_the_base_url(?string $key): void
     {
         Config::set('glideinabox.base_url', 'img');
-        $this->configureServers(defaultSignatureKey: null, otherSignatureKey: 'other-secret');
+        $this->configureServers(defaultSignatureKey: null, otherSignatureKey: $key);
 
         $url = glide_url('only-other.png', 'otherserver')->custom(['w' => 20]);
 
