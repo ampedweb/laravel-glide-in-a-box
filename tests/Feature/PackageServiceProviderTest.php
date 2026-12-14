@@ -17,6 +17,8 @@ use League\Glide\Api\Api;
 use League\Glide\Manipulators\Watermark;
 use League\Glide\Server;
 use AmpedWeb\GlideInABox\Services\GlideSignatureValidationService;
+use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
+use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 
 class PackageServiceProviderTest extends TestCase
 {
@@ -76,6 +78,8 @@ class PackageServiceProviderTest extends TestCase
 
         $expected = [
             Server::class,
+            ServerResolverInterface::class,
+            ServerDefinitions::class,
             FluentUrlBuilder::class,
             UrlBuilder::class,
             Signature::class,
