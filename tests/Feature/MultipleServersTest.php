@@ -4,14 +4,20 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 use AmpedWeb\GlideInABox\Controller\GlideImageController;
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
+use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
+use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
 use AmpedWeb\GlideInABox\Tests\Concerns\ConfiguresTwoServers;
+use AmpedWeb\GlideInABox\Tests\Doubles\ServerNameSignatureFactory;
 use AmpedWeb\GlideInABox\Tests\ImageTestCase;
+use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 use League\Glide\Urls\UrlBuilderFactory;
+use LogicException;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class MultipleServersTest extends ImageTestCase
@@ -66,6 +72,43 @@ class MultipleServersTest extends ImageTestCase
         $this->get('/cat.png?w=10')->assertForbidden();
         $this->get('/only-other.png?w=10&server=otherserver')->assertForbidden();
         $this->get($this->signedUrl('0', 'cat.png', ['w' => '10']))->assertOk();
+    }
+
+    /**
+     * Before every server went through the resolver, an app's own signature reached the default server only by
+     * rebinding Signature, and never reached the others.
+     */
+    public function test_a_custom_signature_factory_governs_requests_to_every_server(): void
+    {
+        app()->instance(SignatureFactoryInterface::class, new ServerNameSignatureFactory());
+
+        $this->get('/cat.png?w=10')->assertForbidden();
+        $this->get('/cat.png?w=10&s=signed-for-main')->assertOk();
+        $this->get('/only-other.png?w=10&server=otherserver')->assertForbidden();
+        $this->get('/only-other.png?w=10&s=signed-for-otherserver&server=otherserver')->assertOk();
+    }
+
+    /**
+     * A server that cannot be built is a fault in the app, so it must not be reported as a missing image.
+     */
+    public function test_a_cache_disk_that_cannot_be_used_is_an_error_and_not_a_404(): void
+    {
+        app()->instance(FilesystemContract::class, $this->createStub(FilesystemContract::class));
+
+        $this->expectException(LogicException::class);
+
+        $this->withoutExceptionHandling()->get('/cat.png?w=10');
+    }
+
+    public function test_the_controller_is_built_from_the_resolver_alone(): void
+    {
+        $controller = new GlideImageController(app(ServerResolverInterface::class));
+        request()->query->set('w', '10');
+
+        $response = $controller->image('cat.png');
+
+        self::assertInstanceOf(Response::class, $response);
+        self::assertSame(200, $response->getStatusCode());
     }
 
     /**

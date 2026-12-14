@@ -5,7 +5,7 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
 use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
-use AmpedWeb\GlideInABox\Support\ServerDefinition;
+use AmpedWeb\GlideInABox\Tests\Doubles\ServerNameSignatureFactory;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
 use Illuminate\Support\Facades\Config;
@@ -14,7 +14,6 @@ use League\Glide\Api\Api;
 use League\Glide\Manipulators\Size;
 use League\Glide\Server;
 use League\Glide\Signatures\SignatureException;
-use League\Glide\Signatures\SignatureInterface;
 use League\Glide\Urls\UrlBuilderFactory;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -139,7 +138,7 @@ class ServerResolverTest extends TestCase
      */
     public function test_a_custom_signature_factory_signs_and_validates_every_server(): void
     {
-        app()->instance(SignatureFactoryInterface::class, self::factorySigningWithTheServerKey());
+        app()->instance(SignatureFactoryInterface::class, new ServerNameSignatureFactory());
 
         foreach (['main', 'otherserver'] as $key) {
             $server = $this->resolver()->resolve($key);
@@ -215,32 +214,6 @@ class ServerResolverTest extends TestCase
     private function resolver(): ServerResolverInterface
     {
         return app(ServerResolverInterface::class);
-    }
-
-    private static function factorySigningWithTheServerKey(): SignatureFactoryInterface
-    {
-        return new class implements SignatureFactoryInterface {
-            public function forServer(ServerDefinition $definition): SignatureInterface
-            {
-                return new class ('signed-for-' . $definition->key->value) implements SignatureInterface {
-                    public function __construct(private readonly string $expected)
-                    {
-                    }
-
-                    public function addSignature(string $path, array $params): array
-                    {
-                        return $params + ['s' => $this->expected];
-                    }
-
-                    public function validateRequest(string $path, array $params): void
-                    {
-                        if (($params['s'] ?? null) !== $this->expected) {
-                            throw new SignatureException('Signature is not valid.');
-                        }
-                    }
-                };
-            }
-        };
     }
 
     /**

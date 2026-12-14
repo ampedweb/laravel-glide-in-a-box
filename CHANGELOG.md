@@ -36,6 +36,11 @@ Types of changes
 * BREAKING - The package's own config file is now merged under the app's. An app that has not published the config
   serves images under `/img`, where it used the site root before, and a published config with no `base_url` gets
   `img`. Set `'base_url' => ''` to keep the root.
+* BREAKING - `GlideImageController::__construct()` now takes `ServerResolverInterface`, in place of `Server` and
+  `GlideSignatureValidationService`, and the `$server` and `$signatureValidation` properties are removed. A
+  controller subclass with its own constructor must pass the resolver to `parent::__construct()`; a subclass
+  without one needs no change. The controller now serves every server, the default included, through the resolver,
+  so a custom `SignatureFactoryInterface` applies to all of them.
 * A request whose `server` query parameter names no configured server now returns 404 (or calls the file-not-found
   callback). Before, Glide ignored the parameter: the image was served with signing off, and the request got 403
   with signing on, because the parameter was part of the signature.

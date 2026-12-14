@@ -3,32 +3,23 @@
 namespace AmpedWeb\GlideInABox\Controller;
 
 use Closure;
-use AmpedWeb\GlideInABox\Services\GlideSignatureValidationService;
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
 use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
+use AmpedWeb\GlideInABox\Services\ImageServer;
 use AmpedWeb\GlideInABox\Support\GlideConfig;
-use AmpedWeb\GlideInABox\Support\ServerDefinition;
-use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 use Exception;
 use Illuminate\Routing\Controller;
 use League\Glide\Filesystem\FileNotFoundException;
-use League\Glide\Server;
 
 class GlideImageController extends Controller
 {
-
-    protected Server $server;
-
-    protected GlideSignatureValidationService $signatureValidation;
 
     protected ?Closure $signatureFailedCallback = null;
 
     protected ?Closure $fileNotFoundCallback = null;
 
-    public function __construct(Server $server, GlideSignatureValidationService $signatureValidation)
+    public function __construct(protected readonly ServerResolverInterface $servers)
     {
-        $this->server = $server;
-        $this->signatureValidation = $signatureValidation;
     }
 
 
@@ -50,48 +41,41 @@ class GlideImageController extends Controller
         unset($params['server']);
 
         try {
-            $definition = $this->requestedServer();
+            $server = $this->requestedServer();
         } catch (UnknownServerException $e) {
             return $this->imageNotFound($e);
         }
 
-        // The default server keeps the injected instances, so subclasses that pass their own still use them.
-        [$server, $signatureValidation] = $definition === null
-            ? [$this->server, $this->signatureValidation]
-            : [
-                app(ServerResolverInterface::class)->resolve($definition->key->value)->glide(),
-                new GlideSignatureValidationService($definition->signature()),
-            ];
-
         //If we don't pass validation this will "abort" or call our callback if we have one
-        $signatureValidation->validate($path, $params, $this->signatureFailedCallback);
+        $server->signatureValidation()->validate($path, $params, $this->signatureFailedCallback);
+
+        // Built outside the try below: a server that cannot be built is a fault in the app, not a missing image.
+        $glide = $server->glide();
 
         try {
-            return $server->getImageResponse($path, $params);
+            return $glide->getImageResponse($path, $params);
         } catch (FileNotFoundException | Exception $e) {
             return $this->imageNotFound($e);
         }
     }
 
     /**
-     * @return ServerDefinition|null The server named by the request's server parameter, or null for the default.
+     * @return ImageServer The server named by the request's server parameter, or the default when it names none.
      *
      * @throws UnknownServerException When the parameter names no configured server.
      */
-    private function requestedServer(): ?ServerDefinition
+    private function requestedServer(): ImageServer
     {
         $key = request()->query('server');
         if ($key === null || $key === '') {
-            return null;
+            return $this->servers->resolve();
         }
 
         if (!is_string($key)) {
             throw UnknownServerException::forNonStringKey($key);
         }
 
-        $definition = app(ServerDefinitions::class)->get($key);
-
-        return $definition->isDefault ? null : $definition;
+        return $this->servers->resolve($key);
     }
 
     private function imageNotFound(Exception $e): mixed
