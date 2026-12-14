@@ -8,7 +8,6 @@ use AmpedWeb\GlideInABox\Support\GlideConfig;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Foundation\Application;
 use AmpedWeb\GlideInABox\Response\ResponseFactory;
-use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use League\Glide\Server;
 use League\Glide\Urls\UrlBuilder;
@@ -20,7 +19,7 @@ use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
 use AmpedWeb\GlideInABox\Support\ServerDefinition;
 use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 
-class PackageServiceProvider extends ServiceProvider implements DeferrableProvider
+class PackageServiceProvider extends ServiceProvider
 {
 
     /**
@@ -112,23 +111,5 @@ class PackageServiceProvider extends ServiceProvider implements DeferrableProvid
         }
 
         return $disk->getDriver();
-    }
-
-    /**
-     * Get the services provided by the provider.
-     *
-     * @return list<class-string>
-     */
-    public function provides(): array
-    {
-        return [
-            Server::class,
-            ServerResolverInterface::class,
-            ServerDefinitions::class,
-            FluentUrlBuilder::class,
-            UrlBuilder::class,
-            Signature::class,
-            GlideSignatureValidationService::class,
-        ];
     }
 }

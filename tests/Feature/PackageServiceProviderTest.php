@@ -6,7 +6,6 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 use League\Glide\Urls\UrlBuilder;
 use League\Glide\Signatures\Signature;
-use AmpedWeb\GlideInABox\Providers\PackageServiceProvider;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use AmpedWeb\GlideUrl\FluentUrlBuilder;
 use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
@@ -17,8 +16,6 @@ use League\Glide\Api\Api;
 use League\Glide\Manipulators\Watermark;
 use League\Glide\Server;
 use AmpedWeb\GlideInABox\Services\GlideSignatureValidationService;
-use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
-use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 
 class PackageServiceProviderTest extends TestCase
 {
@@ -70,23 +67,6 @@ class PackageServiceProviderTest extends TestCase
         $glideUrl = app(FluentUrlBuilder::class);
 
         $this->assertInstanceOf(FluentUrlBuilder::class, $glideUrl);
-    }
-
-    public function testServiceProvidesServer(): void
-    {
-        $service = new PackageServiceProvider(app());
-
-        $expected = [
-            Server::class,
-            ServerResolverInterface::class,
-            ServerDefinitions::class,
-            FluentUrlBuilder::class,
-            UrlBuilder::class,
-            Signature::class,
-            GlideSignatureValidationService::class,
-        ];
-
-        $this->assertEqualsCanonicalizing($expected, $service->provides());
     }
 
     public function test_with_a_servers_list_the_default_bindings_use_the_default_entrys_key(): void

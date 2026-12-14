@@ -40,7 +40,14 @@ Types of changes
 * An array `cache_path_prefix` now throws `InvalidArgumentException` naming its config path, in place of a
   `TypeError` inside Glide.
 
+### Fixed
+* The image route is now registered in every request. Since 2.0.0 the package's service provider was deferred, so
+  in a web request without cached routes the route did not exist when the URL was matched, and images returned 404.
+  The provider is no longer deferred. After upgrading, run `php artisan clear-compiled`: a compiled
+  `bootstrap/cache/services.php` keeps treating the provider as deferred until it is rebuilt.
+
 ### Removed
+* `PackageServiceProvider::provides()`, with the provider's deferral.
 * `GlideConfig::signatureKey()`, `sourcePath()` and `watermarks()`. Each server's settings are now read through
   `ServerDefinitions`, and `GlideConfig::nullableString()` and `watermarksValue()` keep the same coercion rules.
 
