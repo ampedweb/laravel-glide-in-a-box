@@ -50,10 +50,9 @@ Types of changes
 * With signing on, a signed URL with `server=` (empty) or `server=<default server_key>` appended is now served.
   Before, it got 403.
 * Glide's `base_url` now comes from the same value as the route prefix.
-* The server settings are read once, by the first binding resolved. Changing them afterwards no longer reaches
-  `Server`, `UrlBuilder` or the signature bindings, and `forgetInstance(Server::class)` alone no longer rebuilds the
-  server: forget `ServerResolverInterface::class` and `ServerDefinitions::class` as well. `base_url` is still read
-  each time it is used.
+* The server settings are read once, the first time a server is resolved, together with the `base_url` that Glide
+  strips and that generated URLs start with. Changing them afterwards has no effect until both
+  `ServerResolverInterface::class` and `ServerDefinitions::class` are forgotten from the container.
 * An invalid `source` or `watermarks` value now throws `InvalidArgumentException` when `glide_url()` is called, not
   only when an image is requested.
 * An array `cache_path_prefix` now throws `InvalidArgumentException` naming its config path, in place of a
@@ -72,6 +71,15 @@ Types of changes
   `bootstrap/cache/services.php` keeps treating the provider as deferred until it is rebuilt.
 
 ### Removed
+* BREAKING - The container bindings for `League\Glide\Server`, `League\Glide\Signatures\Signature`,
+  `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` and `AmpedWeb\GlideUrl\FluentUrlBuilder`. Each
+  described the default server only. Use `app(ServerResolverInterface::class)->resolve($serverKey)` and its
+  `glide()`, `signatureValidation()`, `urlBuilder()` and `fluentUrlBuilder()` methods, and replace a rebound
+  `Signature` with your own `SignatureFactoryInterface`.
+  * Resolving `Server`, `Signature` or `GlideSignatureValidationService` from the container now throws
+    `BindingResolutionException`.
+  * Resolving `UrlBuilder` or `FluentUrlBuilder` does not throw: Laravel builds one with no base URL and no
+    signature, so its URLs have no prefix and are unsigned. Search your app for both before upgrading.
 * `PackageServiceProvider::provides()`, with the provider's deferral.
 * `GlideConfig::signatureKey()`, `sourcePath()` and `watermarks()`. Each server's settings are now read through
   `ServerDefinitions`, and `GlideConfig::nullableString()` and `watermarksValue()` keep the same coercion rules.

@@ -89,11 +89,6 @@ class ServerResolverTest extends TestCase
         $this->resolver()->resolve('nope');
     }
 
-    public function test_the_server_binding_is_the_default_server(): void
-    {
-        self::assertSame($this->resolver()->resolve('main')->glide(), app(Server::class));
-    }
-
     /**
      * Building a URL must not need the cache disk: glide_url() runs where no image is ever served.
      */

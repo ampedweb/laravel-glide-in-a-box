@@ -3,13 +3,10 @@
 namespace AmpedWeb\GlideInABox\Tests\Unit;
 
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
-use AmpedWeb\GlideInABox\Signatures\AlwaysValidSignature;
 use AmpedWeb\GlideInABox\Support\ServerDefinition;
 use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use InvalidArgumentException;
-use League\Glide\Signatures\Signature;
-use League\Glide\Urls\UrlBuilderFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class ServerDefinitionsTest extends TestCase
@@ -139,23 +136,6 @@ class ServerDefinitionsTest extends TestCase
         self::assertSame('.cache/third', $definitions->get('third')->cachePathPrefix());
     }
 
-    public function test_a_server_signs_only_when_it_has_a_signature_key(): void
-    {
-        $definitions = ServerDefinitions::fromConfig(['servers' => [
-            ['server_key' => 'main', 'is_default' => true, 'signature_key' => null],
-            ['server_key' => 'zero', 'signature_key' => '0'],
-            ['server_key' => 'signed', 'signature_key' => 'secret'],
-        ]]);
-
-        self::assertInstanceOf(AlwaysValidSignature::class, $definitions->get('main')->signature());
-        self::assertInstanceOf(Signature::class, $definitions->get('zero')->signature());
-        self::assertInstanceOf(Signature::class, $definitions->get('signed')->signature());
-        self::assertSame(
-            (new Signature('secret'))->generateSignature('cat.png', ['w' => '10']),
-            $definitions->get('signed')->signature()->addSignature('cat.png', ['w' => '10'])['s']
-        );
-    }
-
     /**
      * An empty key used to sign URLs while nothing checked them. Only null turns signing off.
      */
@@ -178,33 +158,6 @@ class ServerDefinitionsTest extends TestCase
         return [
             'an empty string' => [''],
             'false, which is cast to an empty string' => [false],
-        ];
-    }
-
-    /**
-     * The provider built its UrlBuilder this way before multiple servers; URLs must not change.
-     */
-    #[DataProvider('urlBuilderCases')]
-    public function test_a_servers_url_builder_matches_the_single_server_builder(string $baseUrl, ?string $key): void
-    {
-        $definition = self::onlyServer(['signature_key' => $key]);
-
-        self::assertSame(
-            UrlBuilderFactory::create('/' . $baseUrl . '/', $key)->getUrl('cat.png', ['w' => '10']),
-            $definition->urlBuilder($baseUrl)->getUrl('cat.png', ['w' => '10'])
-        );
-    }
-
-    /**
-     * @return array<string, array{string, ?string}>
-     */
-    public static function urlBuilderCases(): array
-    {
-        return [
-            'signed with a base url' => ['img', 'secret'],
-            'signed with no base url' => ['', 'secret'],
-            'unsigned with a base url' => ['img', null],
-            'unsigned with no base url' => ['', null],
         ];
     }
 

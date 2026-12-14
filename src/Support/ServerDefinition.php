@@ -4,12 +4,7 @@ declare(strict_types=1);
 
 namespace AmpedWeb\GlideInABox\Support;
 
-use AmpedWeb\GlideInABox\Signatures\AlwaysValidSignature;
 use League\Flysystem\FilesystemAdapter;
-use League\Glide\Signatures\Signature;
-use League\Glide\Signatures\SignatureInterface;
-use League\Glide\Urls\UrlBuilder;
-use League\Glide\Urls\UrlBuilderFactory;
 
 /**
  * One image server's settings, read from a glideinabox config entry.
@@ -107,19 +102,6 @@ final readonly class ServerDefinition
         $prefix = rtrim($this->configuredCachePathPrefix ?? '', '/');
 
         return $prefix === '' ? $this->key->value : $prefix . '/' . $this->key->value;
-    }
-
-    public function signature(): SignatureInterface
-    {
-        return $this->signatureKey === null ? new AlwaysValidSignature() : new Signature($this->signatureKey);
-    }
-
-    /**
-     * @param string $baseUrl The top-level base_url, which every server shares because there is one route.
-     */
-    public function urlBuilder(string $baseUrl): UrlBuilder
-    {
-        return UrlBuilderFactory::create('/' . $baseUrl . '/', $this->signatureKey);
     }
 
     /**
