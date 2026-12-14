@@ -21,7 +21,7 @@ $signatureValidation)`.
 The options weighed:
 
 - **Select by route prefix**, one route per server with its own `base_url`. The prefix is part of the signed path,
-  so a URL could not be moved to another server. Rejected because it needs a route per server and changes URL
+  so a URL cannot be moved to another server. Rejected because it needs a route per server and changes URL
   shapes, where the request asked for selection by query parameter.
 - **Select by a `server` query parameter included in the signature.** This needs the parameter in the builder's
   parameters before signing, which means a change to `ampedweb/glide-url-helper`. Rejected to keep the builder
@@ -30,7 +30,7 @@ The options weighed:
   closure, so `glide_url()` can append the parameter without the builder knowing. Chosen.
 
 Glide's cache key is built from the path relative to the source plus the parameters, and leaves out the source root.
-Two servers with the same `cache_path_prefix` on the shared cache disk would therefore serve each other's cached
+If two servers have the same `cache_path_prefix` on the shared cache disk, they therefore serve each other's cached
 images.
 
 ## Decision
@@ -63,4 +63,4 @@ letters, digits, `-` and `_` so the key cannot leave the cache prefix.
   overrides `image()` without calling the parent loses server selection.
 - With `group_cache_in_folders` on, a default-server folder named like a server key shares cache folders with that
   server. No wrong image is served, but Glide's `deleteCache()` clears both.
-- A future per-server route or per-server controller would need a new ADR that supersedes this one.
+- A future per-server route or per-server controller needs a new ADR that supersedes this one.

@@ -25,14 +25,20 @@ Types of changes
 
 ### Changed
 * A request whose `server` query parameter names no configured server now returns 404 (or calls the file-not-found
-  callback). Before, Glide ignored the parameter and served the image.
+  callback). Before, Glide ignored the parameter: the image was served with signing off, and the request got 403
+  with signing on, because the parameter was part of the signature.
+* With signing on, a signed URL with `server=` (empty) or `server=<default server_key>` appended is now served.
+  Before, it got 403.
 * Glide's `base_url` now comes from the same value as the route prefix. When `base_url` is missing from the config
   entirely, Glide no longer strips a leading `img/` from the path.
-* The glideinabox config is read once, by the first binding resolved. Changing config afterwards no longer reaches
+* The server settings are read once, by the first binding resolved. Changing them afterwards no longer reaches
   `Server`, `UrlBuilder` or the signature bindings, and `forgetInstance(Server::class)` alone no longer rebuilds the
-  server: forget `ServerResolverInterface::class` and `ServerDefinitions::class` as well.
+  server: forget `ServerResolverInterface::class` and `ServerDefinitions::class` as well. `base_url` is still read
+  each time it is used.
 * An invalid `source` or `watermarks` value now throws `InvalidArgumentException` when `glide_url()` is called, not
   only when an image is requested.
+* An array `cache_path_prefix` now throws `InvalidArgumentException` naming its config path, in place of a
+  `TypeError` inside Glide.
 
 ## 2.0.0 - 2026-12-12
 

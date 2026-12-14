@@ -40,15 +40,16 @@ consumers install the package on PHP >= 8.4.
 ## Architecture
 
 Everything is wired in `src/Providers/PackageServiceProvider.php` (auto-discovered via `extra.laravel.providers`). It
-is a `DeferrableProvider`, so its bindings are built lazily and every binding reads `config('glideinabox.*')` at
-resolve time, not at register time. Any new binding must also be added to `provides()`.
+is a `DeferrableProvider`, so its bindings are built lazily and read config at resolve time, not at register time.
+The server settings are read once, into the `ServerDefinitions` singleton, by the first binding that needs them. Any new binding must also be added to `provides()`.
 
 The config can define several image servers. `src/Support/ServerDefinitions.php` reads the whole `glideinabox`
 config into one `ServerDefinition` per server: the `servers` list when present (exactly one `is_default`, keys checked
 by `ServerKey`), otherwise the flat keys as one server keyed `default`. Only `base_url` and `imageController` are
 top-level settings shared by every server; `base_url` is read through `GlideConfig::baseUrl()`. `signature_key`,
 `source`, `watermarks` and `cache_path_prefix` are coerced by `GlideConfig::nullableString()` and
-`watermarksValue()`: `null` gives the default, any other scalar becomes a string as PHP's coercion did before
+`watermarksValue()`: `null` gives the default (except `cache_path_prefix`, where only a missing key gives `.cache`
+and `null` means no prefix), any other scalar becomes a string as PHP's coercion did before
 (`false` gives `''`), and an array or object (other than a `FilesystemAdapter` for `watermarks`) throws
 `InvalidArgumentException` naming the full config path. The other keys (`driver`, `max_image_size`, `presets` and
 others) go to `ServerFactory` unchecked.
@@ -65,8 +66,9 @@ Request flow for `GET /{base_url}/{path}`:
    than replace it.
 2. `GlideImageController::image()` prefixes the path with `base_url` and removes the `server` query parameter, which
    `glide_url()` adds after signing. A missing, empty or default `server` uses the injected `Server` and validation
-   service; any other key uses the resolver's server and a validation service built from that server's signature,
-   and an unknown key goes to the file-not-found handling in step 3. It then calls
+   service; any other key uses the resolver's server and a validation service built from that server's signature.
+   An unknown or non-string `server` goes straight to the file-not-found callback or `abort(404)`, before the
+   signature is checked, so a signed install gives 404, not 403. It then calls
    `GlideSignatureValidationService::validate()`. On failure it calls the controller's signature-failed callback if set,
    otherwise `abort(403)`. `image()` ignores what `validate()` returns, so a callback that returns, rather than
    throwing or aborting, lets the request carry on and the image is served. The callback is documented as returning
@@ -78,9 +80,10 @@ Request flow for `GET /{base_url}/{path}`:
    (it replaced `league/glide-symfony` in 1.0.0). It sets one-year public cache headers and handles `304 Not Modified`.
 
 Signing is off by default (`signature_key => null`), and each server has its own key. When the default server's key
-is empty the provider binds `AlwaysValidSignature` (a no-op `SignatureInterface`) into the validation service, and
-`UrlBuilderFactory` is given a null key so generated URLs carry no `s` parameter. Setting a key switches both sides
-on together. `ServerDefinition::signature()` and `urlBuilder()` do the same for other servers.
+is empty (`null` or `''`) the provider binds `AlwaysValidSignature` (a no-op `SignatureInterface`) into the
+validation service. A `null` key also gives `UrlBuilderFactory` a null key, so generated URLs carry no `s`
+parameter; a `''` key still signs URLs, with an empty key, but nothing checks the signature. Setting a key switches
+both sides on together. `ServerDefinition::signature()` and `urlBuilder()` do the same for other servers.
 
 Storage: each server's source filesystem is a local Flysystem adapter rooted at its `source` (default
 `public_path('storage')`). The cache uses the app's default Laravel disk driver with `cache_path_prefix`. Watermarks

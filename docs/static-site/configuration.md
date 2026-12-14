@@ -73,7 +73,7 @@ signature key and presets. Add a `servers` list to `config/glideinabox.php`:
     [
         'server_key'    => 'avatars',
         'signature_key' => env('GLIDE_AVATARS_KEY'),
-        'source'        => public_path('storage/avatars'),
+        'source'        => storage_path('app/avatars'),
         'presets'       => ['small' => ['w' => 64, 'h' => 64, 'fit' => 'crop']],
     ],
 ],
@@ -96,9 +96,12 @@ The rules:
   and a `base_url` inside an entry has no effect.
 * Without a `servers` list, the top-level settings form one server keyed `default`, so existing config files keep
   working.
-* A server other than the default caches under `<cache_path_prefix>/<server_key>`, so two servers never serve each
-  other's cached images.
+* A server other than the default caches under `<cache_path_prefix>/<server_key>`, so servers that share a
+  `cache_path_prefix` never serve each other's cached images. The default server uses its `cache_path_prefix` as it
+  is, so do not give the default server a prefix of the form `<another server's prefix>/<that server's key>`, such as
+  `.cache/avatars` beside a server `avatars` on `.cache`, because the two then share cached images.
 * A request for an unknown `server` returns 404, or calls your file-not-found callback.
+  `glide_url($path, 'unknown')` throws `AmpedWeb\GlideInABox\Exceptions\UnknownServerException`.
 
 The `server` parameter is added after the URL is signed, so it is not part of the signature. Give each server its own
 `signature_key`: if two servers share a key, a signed URL for one also works for the other by changing `server=`. An
