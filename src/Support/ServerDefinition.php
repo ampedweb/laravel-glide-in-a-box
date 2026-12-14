@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AmpedWeb\GlideInABox\Support;
+
+use AmpedWeb\GlideInABox\Signatures\AlwaysValidSignature;
+use League\Flysystem\FilesystemAdapter;
+use League\Glide\Signatures\Signature;
+use League\Glide\Signatures\SignatureInterface;
+use League\Glide\Urls\UrlBuilder;
+use League\Glide\Urls\UrlBuilderFactory;
+
+/**
+ * One image server's settings, read from a glideinabox config entry.
+ */
+final readonly class ServerDefinition
+{
+    /**
+     * Options handed to Glide's ServerFactory as they are, unchecked, as the flat config always was.
+     */
+    private const array PASS_THROUGH_OPTIONS = [
+        'defaults' => [],
+        'presets' => [],
+        'driver' => 'gd',
+        'group_cache_in_folders' => true,
+        'max_image_size' => null,
+    ];
+
+    /**
+     * @param array<string, mixed> $glideOptions
+     */
+    private function __construct(
+        public ServerKey $key,
+        public bool $isDefault,
+        public ?string $signatureKey,
+        public string $source,
+        public FilesystemAdapter|string|null $watermarks,
+        public mixed $watermarksPathPrefix,
+        private ?string $configuredCachePathPrefix,
+        private array $glideOptions,
+    ) {
+    }
+
+    /**
+     * @param array<mixed> $config      One server's settings, with its server_key and is_default.
+     * @param string       $configPath  Where those settings live, for error messages: glideinabox for the flat config.
+     */
+    public static function fromArray(array $config, string $configPath): self
+    {
+        $glideOptions = [];
+        foreach (self::PASS_THROUGH_OPTIONS as $option => $default) {
+            $glideOptions[$option] = array_key_exists($option, $config) ? $config[$option] : $default;
+        }
+
+        return new self(
+            key: ServerKey::fromConfig($configPath . '.server_key', $config['server_key'] ?? null),
+            isDefault: ($config['is_default'] ?? false) === true,
+            signatureKey: GlideConfig::nullableString($configPath . '.signature_key', $config['signature_key'] ?? null),
+            source: GlideConfig::nullableString($configPath . '.source', $config['source'] ?? null)
+                ?? public_path('storage'),
+            watermarks: GlideConfig::watermarksValue($configPath . '.watermarks', $config['watermarks'] ?? null),
+            watermarksPathPrefix: array_key_exists('watermarks_path_prefix', $config)
+                ? $config['watermarks_path_prefix']
+                : '.watermarks',
+            configuredCachePathPrefix: array_key_exists('cache_path_prefix', $config)
+                ? GlideConfig::nullableString($configPath . '.cache_path_prefix', $config['cache_path_prefix'])
+                : '.cache',
+            glideOptions: $glideOptions,
+        );
+    }
+
+    /**
+     * Glide's cache key leaves out the source root, so servers sharing a prefix would share cached images. The
+     * default server keeps the prefix as configured so caches written before multiple servers stay valid.
+     */
+    public function cachePathPrefix(): ?string
+    {
+        if ($this->isDefault) {
+            return $this->configuredCachePathPrefix;
+        }
+
+        $prefix = rtrim($this->configuredCachePathPrefix ?? '', '/');
+
+        return $prefix === '' ? $this->key->value : $prefix . '/' . $this->key->value;
+    }
+
+    public function signature(): SignatureInterface
+    {
+        return empty($this->signatureKey) ? new AlwaysValidSignature() : new Signature($this->signatureKey);
+    }
+
+    /**
+     * @param string $baseUrl The top-level base_url, which every server shares because there is one route.
+     */
+    public function urlBuilder(string $baseUrl): UrlBuilder
+    {
+        return UrlBuilderFactory::create('/' . $baseUrl . '/', $this->signatureKey);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function glideOptions(): array
+    {
+        return $this->glideOptions;
+    }
+}

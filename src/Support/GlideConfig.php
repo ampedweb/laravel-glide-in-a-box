@@ -14,31 +14,40 @@ final class GlideConfig
 {
     public static function baseUrl(): string
     {
-        return self::nullableString('base_url', config('glideinabox.base_url')) ?? '';
+        return self::nullableString('glideinabox.base_url', config('glideinabox.base_url')) ?? '';
     }
 
     public static function signatureKey(): ?string
     {
-        return self::nullableString('signature_key', config('glideinabox.signature_key'));
+        return self::nullableString('glideinabox.signature_key', config('glideinabox.signature_key'));
     }
 
     public static function sourcePath(): string
     {
-        return self::nullableString('source', config('glideinabox.source')) ?? public_path('storage');
+        return self::nullableString('glideinabox.source', config('glideinabox.source')) ?? public_path('storage');
     }
 
     public static function watermarks(): FilesystemAdapter|string|null
     {
-        $value = config('glideinabox.watermarks');
+        return self::watermarksValue('glideinabox.watermarks', config('glideinabox.watermarks'));
+    }
 
+    /**
+     * @param string $configPath The full config path named in the exception, for example glideinabox.source.
+     */
+    public static function watermarksValue(string $configPath, mixed $value): FilesystemAdapter|string|null
+    {
         if ($value instanceof FilesystemAdapter) {
             return $value;
         }
 
-        return self::nullableString('watermarks', $value);
+        return self::nullableString($configPath, $value);
     }
 
-    private static function nullableString(string $key, mixed $value): ?string
+    /**
+     * @param string $configPath The full config path named in the exception, for example glideinabox.source.
+     */
+    public static function nullableString(string $configPath, mixed $value): ?string
     {
         if ($value === null) {
             return null;
@@ -50,8 +59,8 @@ final class GlideConfig
         }
 
         throw new InvalidArgumentException(sprintf(
-            'Config value glideinabox.%s must be a string, %s given.',
-            $key,
+            'Config value %s must be a string, %s given.',
+            $configPath,
             get_debug_type($value)
         ));
     }
