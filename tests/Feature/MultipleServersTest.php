@@ -106,6 +106,17 @@ class MultipleServersTest extends ImageTestCase
         self::assertSame('not found: ' . UnknownServerException::class, $result);
     }
 
+    public function test_a_server_parameter_that_is_not_a_string_goes_to_the_callback_saying_so(): void
+    {
+        request()->query->set('server', ['x']);
+        $controller = app(GlideImageController::class);
+        $controller->setFileNotFoundCallback(fn(\Throwable $e) => $e->getMessage());
+
+        $result = $controller->image('cat.png');
+
+        self::assertSame('The server query parameter must be a server_key string, array given.', $result);
+    }
+
     public function test_an_unknown_server_without_a_callback_aborts_with_404(): void
     {
         request()->query->set('server', 'nope');

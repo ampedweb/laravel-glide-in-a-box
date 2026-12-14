@@ -86,7 +86,7 @@ class GlideImageController extends Controller
         }
 
         if (!is_string($key)) {
-            throw UnknownServerException::forKey(get_debug_type($key));
+            throw UnknownServerException::forNonStringKey($key);
         }
 
         $definition = app(ServerDefinitions::class)->get($key);
