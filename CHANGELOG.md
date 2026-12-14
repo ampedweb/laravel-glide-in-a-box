@@ -41,6 +41,9 @@ Types of changes
   controller subclass with its own constructor must pass the resolver to `parent::__construct()`; a subclass
   without one needs no change. The controller now serves every server, the default included, through the resolver,
   so a custom `SignatureFactoryInterface` applies to all of them.
+* `glide_url()` builds the URL for every server, the default included, through `ServerResolverInterface`. It no
+  longer resolves `FluentUrlBuilder` from the container, so an app that rebound `FluentUrlBuilder` or `UrlBuilder`
+  to change the URLs must bind a `SignatureFactoryInterface` or its own `ServerResolverInterface` instead.
 * A request whose `server` query parameter names no configured server now returns 404 (or calls the file-not-found
   callback). Before, Glide ignored the parameter: the image was served with signing off, and the request got 403
   with signing on, because the parameter was part of the signature.

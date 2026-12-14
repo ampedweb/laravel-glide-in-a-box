@@ -3,8 +3,11 @@
 namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
+use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
 use AmpedWeb\GlideInABox\Tests\Concerns\ConfiguresTwoServers;
+use AmpedWeb\GlideInABox\Tests\Doubles\ServerNameSignatureFactory;
 use AmpedWeb\GlideInABox\Tests\ImageTestCase;
+use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Config;
 use League\Glide\Signatures\Signature;
@@ -45,6 +48,47 @@ class GlideUrlServerTest extends ImageTestCase
     {
         self::assertArrayNotHasKey('server', $this->queryOf(glide_url('cat.png', 'main')->custom(['w' => 10])));
         self::assertArrayNotHasKey('server', $this->queryOf(glide_url('cat.png')->custom(['w' => 10])));
+    }
+
+    /**
+     * Before, glide_url() signed with Glide's own signature whatever the app had bound.
+     */
+    public function test_a_custom_signature_factory_signs_urls_for_every_server_and_they_are_served(): void
+    {
+        app()->instance(SignatureFactoryInterface::class, new ServerNameSignatureFactory());
+
+        $default = glide_url('cat.png')->custom(['w' => 10]);
+        $other = glide_url('only-other.png', 'otherserver')->custom(['w' => 10]);
+
+        self::assertSame('signed-for-main', $this->queryOf($default)['s'] ?? null);
+        self::assertSame('signed-for-otherserver', $this->queryOf($other)['s'] ?? null);
+        $this->get($default)->assertOk();
+        $this->get($other)->assertOk();
+    }
+
+    public function test_each_call_gives_a_builder_that_shares_nothing_with_the_last(): void
+    {
+        $hero = glide_url('hero.png')->preset('small', ['w' => 900]);
+        $thumb = glide_url('thumb.png');
+
+        self::assertNotSame($hero, $thumb);
+        self::assertSame([], $thumb->getParams());
+        self::assertSame('/hero.png', parse_url($hero->url(), PHP_URL_PATH));
+        self::assertSame('/thumb.png', parse_url($thumb->url(), PHP_URL_PATH));
+    }
+
+    /**
+     * URLs are built in places that never serve an image, such as a queued mail.
+     */
+    public function test_a_url_is_built_without_the_cache_disk(): void
+    {
+        app()->instance(FilesystemContract::class, $this->createStub(FilesystemContract::class));
+
+        self::assertSame('/cat.png', parse_url(glide_url('cat.png')->custom(['w' => 10]), PHP_URL_PATH));
+        self::assertSame(
+            '/only-other.png',
+            parse_url(glide_url('only-other.png', 'otherserver')->custom(['w' => 10]), PHP_URL_PATH)
+        );
     }
 
     /**
