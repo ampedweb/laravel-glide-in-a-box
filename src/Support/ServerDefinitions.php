@@ -26,16 +26,29 @@ final readonly class ServerDefinitions
      */
     public static function fromConfig(array $glideinabox): self
     {
-        if (!array_key_exists('servers', $glideinabox)) {
-            $flat = ServerDefinition::fromArray(
-                ['server_key' => 'default', 'is_default' => true] + $glideinabox,
-                'glideinabox'
-            );
+        self::rejectTopLevelServerSettings($glideinabox);
 
-            return new self([$flat->key->value => $flat], $flat);
+        return self::fromServersList($glideinabox['servers'] ?? null);
+    }
+
+    /**
+     * A server setting outside the servers list reaches no server. Ignoring it would leave, for example, a
+     * signature_key unused and signing off, so it is refused.
+     *
+     * @param array<mixed> $glideinabox
+     */
+    private static function rejectTopLevelServerSettings(array $glideinabox): void
+    {
+        foreach (ServerDefinition::settingNames() as $setting) {
+            if (array_key_exists($setting, $glideinabox)) {
+                throw new InvalidArgumentException(sprintf(
+                    'Config value glideinabox.%s is a server setting: move it into an entry of %s. '
+                    . 'Only base_url and imageController are set outside that list.',
+                    $setting,
+                    self::SERVERS_PATH
+                ));
+            }
         }
-
-        return self::fromServersList($glideinabox['servers']);
     }
 
     private static function fromServersList(mixed $servers): self

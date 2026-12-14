@@ -4,6 +4,7 @@ namespace AmpedWeb\GlideInABox\Tests\Unit;
 
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
 use AmpedWeb\GlideInABox\Signatures\AlwaysValidSignature;
+use AmpedWeb\GlideInABox\Support\ServerDefinition;
 use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use InvalidArgumentException;
@@ -13,38 +14,64 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class ServerDefinitionsTest extends TestCase
 {
-    public function test_flat_config_gives_one_default_server_keyed_default(): void
+    public function test_the_shipped_config_is_one_unsigned_default_server_cached_as_before(): void
     {
-        $definitions = ServerDefinitions::fromConfig([
-            'signature_key' => 'secret',
-            'source' => '/srv/images',
-            'cache_path_prefix' => '.cache',
-            'max_image_size' => 100,
-            'presets' => ['small' => ['w' => 10]],
-        ]);
+        $config = require __DIR__ . '/../../src/config/glideinabox.php';
+        self::assertIsArray($config);
 
-        $default = $definitions->default();
+        $default = ServerDefinitions::fromConfig($config)->default();
 
+        self::assertSame('img', $config['base_url']);
         self::assertSame('default', $default->key->value);
-        self::assertSame('secret', $default->signatureKey);
-        self::assertSame('/srv/images', $default->source);
+        self::assertNull($default->signatureKey);
+        self::assertSame(public_path('storage'), $default->source);
         self::assertSame('.cache', $default->cachePathPrefix());
-        self::assertSame(100, $default->glideOptions()['max_image_size']);
-        self::assertSame(['small' => ['w' => 10]], $default->glideOptions()['presets']);
-    }
-
-    public function test_flat_config_without_a_cache_prefix_caches_under_dot_cache_as_before(): void
-    {
-        self::assertSame('.cache', ServerDefinitions::fromConfig([])->default()->cachePathPrefix());
-        self::assertNull(ServerDefinitions::fromConfig(['cache_path_prefix' => null])->default()->cachePathPrefix());
+        self::assertSame(2000 * 2000, $default->glideOptions()['max_image_size']);
+        self::assertSame(['small', 'medium'], array_keys((array) $default->glideOptions()['presets']));
     }
 
     /**
-     * These are the defaults the provider's config() calls used before multiple servers.
+     * A setting left at the top level was ignored once a servers list existed, which left signing off unnoticed.
      */
-    public function test_flat_config_with_keys_absent_keeps_the_single_server_defaults(): void
+    #[DataProvider('serverSettings')]
+    public function test_a_server_setting_at_the_top_level_throws_naming_it(string $setting): void
     {
-        $default = ServerDefinitions::fromConfig([])->default();
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('glideinabox.' . $setting . ' is a server setting');
+
+        ServerDefinitions::fromConfig([$setting => null] + self::twoServers());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function serverSettings(): array
+    {
+        $settings = [
+            'server_key', 'is_default', 'signature_key', 'source', 'watermarks', 'watermarks_path_prefix',
+            'cache_path_prefix', 'defaults', 'presets', 'driver', 'group_cache_in_folders', 'max_image_size',
+        ];
+
+        return array_combine($settings, array_map(static fn (string $setting): array => [$setting], $settings));
+    }
+
+    public function test_a_config_without_a_servers_list_throws_naming_it(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('glideinabox.servers must be a list of server arrays, null given');
+
+        ServerDefinitions::fromConfig(['base_url' => 'img']);
+    }
+
+    public function test_a_server_without_a_cache_prefix_caches_under_dot_cache(): void
+    {
+        self::assertSame('.cache', self::onlyServer([])->cachePathPrefix());
+        self::assertNull(self::onlyServer(['cache_path_prefix' => null])->cachePathPrefix());
+    }
+
+    public function test_a_server_with_settings_absent_gets_the_defaults(): void
+    {
+        $default = self::onlyServer([]);
 
         self::assertNull($default->signatureKey);
         self::assertSame(public_path('storage'), $default->source);
@@ -59,13 +86,13 @@ class ServerDefinitionsTest extends TestCase
         ], $default->glideOptions());
     }
 
-    public function test_flat_config_keys_set_to_null_reach_glide_as_null(): void
+    public function test_settings_set_to_null_reach_glide_as_null(): void
     {
-        $default = ServerDefinitions::fromConfig([
+        $default = self::onlyServer([
             'driver' => null,
             'presets' => null,
             'watermarks_path_prefix' => null,
-        ])->default();
+        ]);
 
         self::assertNull($default->glideOptions()['driver']);
         self::assertNull($default->glideOptions()['presets']);
@@ -160,7 +187,7 @@ class ServerDefinitionsTest extends TestCase
     #[DataProvider('urlBuilderCases')]
     public function test_a_servers_url_builder_matches_the_single_server_builder(string $baseUrl, ?string $key): void
     {
-        $definition = ServerDefinitions::fromConfig(['signature_key' => $key])->default();
+        $definition = self::onlyServer(['signature_key' => $key]);
 
         self::assertSame(
             UrlBuilderFactory::create('/' . $baseUrl . '/', $key)->getUrl('cat.png', ['w' => '10']),
@@ -189,17 +216,6 @@ class ServerDefinitionsTest extends TestCase
         ServerDefinitions::fromConfig(['servers' => [
             ['server_key' => 'main', 'is_default' => true, 'signature_key' => ['secret']],
         ]]);
-    }
-
-    public function test_top_level_server_settings_are_ignored_when_a_servers_list_exists(): void
-    {
-        $definitions = ServerDefinitions::fromConfig(['signature_key' => 'secret', 'presets' => ['small' => []]]
-            + self::twoServers());
-
-        foreach (['main', 'otherserver'] as $key) {
-            self::assertNull($definitions->get($key)->signatureKey);
-            self::assertSame([], $definitions->get($key)->glideOptions()['presets']);
-        }
     }
 
     public function test_an_unknown_server_key_throws_unknown_server(): void
@@ -247,6 +263,16 @@ class ServerDefinitionsTest extends TestCase
             ],
             'an empty list' => [[], 'glideinabox.servers'],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     */
+    private static function onlyServer(array $settings): ServerDefinition
+    {
+        return ServerDefinitions::fromConfig([
+            'servers' => [['server_key' => 'main', 'is_default' => true] + $settings],
+        ])->default();
     }
 
     /**

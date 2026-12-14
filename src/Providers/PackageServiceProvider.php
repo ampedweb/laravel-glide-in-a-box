@@ -48,6 +48,7 @@ class PackageServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__ . '/../config/glideinabox.php', 'glideinabox');
 
         $this->app->singleton(ServerDefinitions::class, function () {
             return ServerDefinitions::fromConfig((array) config('glideinabox'));

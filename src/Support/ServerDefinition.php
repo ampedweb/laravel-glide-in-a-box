@@ -28,6 +28,19 @@ final readonly class ServerDefinition
     ];
 
     /**
+     * Settings read by name in fromArray(), as opposed to the options passed through to Glide.
+     */
+    private const array OWN_SETTINGS = [
+        'server_key',
+        'is_default',
+        'signature_key',
+        'source',
+        'watermarks',
+        'watermarks_path_prefix',
+        'cache_path_prefix',
+    ];
+
+    /**
      * @param array<string, mixed> $glideOptions
      */
     private function __construct(
@@ -71,6 +84,14 @@ final readonly class ServerDefinition
                 : '.cache',
             glideOptions: $glideOptions,
         );
+    }
+
+    /**
+     * @return list<string> Every setting a server entry can hold.
+     */
+    public static function settingNames(): array
+    {
+        return [...self::OWN_SETTINGS, ...array_keys(self::PASS_THROUGH_OPTIONS)];
     }
 
     /**

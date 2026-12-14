@@ -24,8 +24,8 @@ class PackageServiceProviderTest extends TestCase
         $watermarkPath = 'foo';
         $watermarkPathPrefix = 'bar';
 
-        Config::set('glideinabox.watermarks', $watermarkPath);
-        Config::set('glideinabox.watermarks_path_prefix', $watermarkPathPrefix);
+        Config::set('glideinabox.servers.0.watermarks', $watermarkPath);
+        Config::set('glideinabox.servers.0.watermarks_path_prefix', $watermarkPathPrefix);
 
         $server = app(Server::class);
 
@@ -71,7 +71,6 @@ class PackageServiceProviderTest extends TestCase
 
     public function test_with_a_servers_list_the_default_bindings_use_the_default_entrys_key(): void
     {
-        Config::set('glideinabox.signature_key', 'top-level-ignored');
         Config::set('glideinabox.servers', [
             ['server_key' => 'other', 'signature_key' => 'other-secret'],
             ['server_key' => 'main', 'is_default' => true, 'signature_key' => 'main-secret'],
@@ -85,7 +84,7 @@ class PackageServiceProviderTest extends TestCase
 
     public function test_an_app_rebinding_signature_changes_how_the_default_server_validates(): void
     {
-        Config::set('glideinabox.signature_key', 'configured');
+        Config::set('glideinabox.servers.0.signature_key', 'configured');
         app()->instance(Signature::class, new Signature('rebound'));
 
         $params = (new Signature('rebound'))->addSignature('cat.png', ['w' => '1']);

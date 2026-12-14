@@ -17,20 +17,27 @@ Types of changes
 ## [Unreleased]
 
 ### Added
-* Multiple image servers: an optional `servers` list in `config/glideinabox.php`, each entry keyed by `server_key`
-  with exactly one `is_default`. `glide_url($path, $serverKey)` builds a URL for a named server, and requests pick
-  their server with a `server` query parameter, which is not part of the signature. Without a `servers` list the
-  existing flat config is one server keyed `default`, so existing configs keep working.
+* Multiple image servers: a `servers` list in `config/glideinabox.php`, each entry keyed by `server_key` with
+  exactly one `is_default`. `glide_url($path, $serverKey)` builds a URL for a named server, and requests pick their
+  server with a `server` query parameter, which is not part of the signature.
 * `ServerResolverInterface::resolveServerByKey()`, bound in the container, which builds each server once.
 
 ### Changed
+* BREAKING - The `servers` list is the only config shape. A server setting at the top level of
+  `config/glideinabox.php` (`signature_key`, `source`, `watermarks`, `watermarks_path_prefix`, `cache_path_prefix`,
+  `defaults`, `presets`, `driver`, `group_cache_in_folders` or `max_image_size`) now throws
+  `InvalidArgumentException` naming it, the first time an image is requested or `glide_url()` is called. To upgrade,
+  move every setting except `base_url` and `imageController` into one `servers` entry with
+  `'server_key' => 'default'` and `'is_default' => true`. URLs and cached images of that server are unchanged.
+* BREAKING - The package's own config file is now merged under the app's. An app that has not published the config
+  serves images under `/img`, where it used the site root before, and a published config with no `base_url` gets
+  `img`. Set `'base_url' => ''` to keep the root.
 * A request whose `server` query parameter names no configured server now returns 404 (or calls the file-not-found
   callback). Before, Glide ignored the parameter: the image was served with signing off, and the request got 403
   with signing on, because the parameter was part of the signature.
 * With signing on, a signed URL with `server=` (empty) or `server=<default server_key>` appended is now served.
   Before, it got 403.
-* Glide's `base_url` now comes from the same value as the route prefix. When `base_url` is missing from the config
-  entirely, Glide no longer strips a leading `img/` from the path.
+* Glide's `base_url` now comes from the same value as the route prefix.
 * The server settings are read once, by the first binding resolved. Changing them afterwards no longer reaches
   `Server`, `UrlBuilder` or the signature bindings, and `forgetInstance(Server::class)` alone no longer rebuilds the
   server: forget `ServerResolverInterface::class` and `ServerDefinitions::class` as well. `base_url` is still read

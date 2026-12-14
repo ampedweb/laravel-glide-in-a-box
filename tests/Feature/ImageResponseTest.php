@@ -46,7 +46,7 @@ class ImageResponseTest extends ImageTestCase
 
     public function testNoSignatureResponse(): void
     {
-        Config::set("glideinabox.signature_key", '12345');
+        Config::set('glideinabox.servers.0.signature_key', '12345');
 
         $glideUrl = glide_url('cat.png')->preset(['large'])->url();
 
