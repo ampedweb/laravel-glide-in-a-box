@@ -8,58 +8,71 @@ nav_order: 2
 # Configuration
 {: .no_toc }
 
-Glide In A Box directly maps to the server factory configuration from the original [Glide PHP docs](https://glide.thephpleague.com/). 
+Each image server's settings map to the server factory configuration from the original [Glide PHP docs](https://glide.thephpleague.com/). 
 {: .fs-6 .fw-300 }
 
 -------------------------
 
-First, publish the config file:
+To change the settings, publish the config file:
 
 ```bash
 php artisan vendor:publish --tag=glideinabox  
 ```
 
-The following file will appear in `/config/glideinabox.php`:
+`config/glideinabox.php` has two settings outside the server list, and a `servers` list that holds everything else:
 
-````php
-//config/glideinabox.php
-
-use League\Flysystem\Adapter\Local;
-
+```php
 return [
-    'signature_key'     => '9e83e05bbf9b5db17ac0deec3b7ce6cba983f6dc50531c7a919f28d5fb3696c3',
-    'cache_path_prefix' => '.cache',
-    'base_url'          => 'img',
-    'source'            => new Local(public_path('storage')),
-    //Example for watermarks
-    //'watermarks' => new Local(public_path('storage/watermarks')),
-    // watermarks_path_prefix =>'.watermarks'
-    'max_image_size'    => 2000 * 2000,
-    'presets'           => [
-    /*
-     * @see https://glide.thephpleague.com/1.0/config/defaults-and-presets/
-     * for further documentation about how presets are defined
-     */
-        'small'  => [
-            'w'   => 200,
-            'h'   => 200,
-            'fit' => 'crop',
-        ],
-        'medium' => [
-            'w'   => 600,
-            'h'   => 400,
-            'fit' => 'crop',
-        ]
-    ]
-];
-````
+    //'imageController' => YourImageController::class,
+    'base_url' => 'img',
 
-Feel free to configure these much in the same way you would a [server factory in Glide PHP](https://glide.thephpleague.com/1.0/config/setup/#setup-with-factory)
+    'servers' => [
+        [
+            'server_key'        => 'default',
+            'is_default'        => true,
+            'signature_key'     => null,
+            'cache_path_prefix' => '.cache',
+            'source'            => public_path('storage'),
+            'max_image_size'    => 2000 * 2000,
+            'presets'           => [
+                'small'  => ['w' => 200, 'h' => 200, 'fit' => 'crop'],
+                'medium' => ['w' => 600, 'h' => 400, 'fit' => 'crop'],
+            ],
+        ],
+    ],
+];
+```
+
+The package merges its own copy of this file under yours, so an app that has not published the config gets the
+server above, under `/img`.
+
+* `base_url` is the route prefix, shared by every server because there is one route. With `'base_url' => ''` the
+  image route matches every GET path and is registered before your app's own routes, so it takes them over. Keep a
+  prefix unless the app serves nothing else.
+* Every other setting belongs to a server. A server setting placed outside the `servers` list throws
+  `InvalidArgumentException` naming it, because it would otherwise reach no server.
+
+### Signing
+
+A server signs its URLs, and checks the signature on requests, when its `signature_key` is a string. `null` turns
+signing off for that server, and is the shipped value. An empty string throws `InvalidArgumentException`, so a
+blank value in `.env` cannot leave a server unsigned by accident:
+
+```php
+'servers' => [
+    [
+        'server_key'    => 'default',
+        'is_default'    => true,
+        // GLIDE_KEY unset gives null, which is signing off. GLIDE_KEY= with no value gives '', which throws.
+        'signature_key' => env('GLIDE_KEY'),
+    ],
+],
+```
 
 ## Multiple image servers
 
 You can define several image servers, for example one per storage folder, each with its own source, cache prefix,
-signature key and presets. Add a `servers` list to `config/glideinabox.php`:
+signature key and presets. Add an entry to the `servers` list for each:
 
 ```php
 'servers' => [
@@ -91,11 +104,7 @@ The rules:
 * Exactly one server has `'is_default' => true`. `glide_url()` without a second argument, and any request without a
   `server` parameter, use it.
 * A `server_key` can contain only letters, digits, `-` and `_`.
-* Each entry holds all of its own settings. When `servers` is present, the server settings at the top level of the
-  file are ignored. `base_url` and `imageController` stay at the top level, because every server shares one route,
-  and a `base_url` inside an entry has no effect.
-* Without a `servers` list, the top-level settings form one server keyed `default`, so existing config files keep
-  working.
+* Each entry holds all of its own settings. A `base_url` inside an entry is ignored: Glide gets the shared one.
 * A server other than the default caches under `<cache_path_prefix>/<server_key>`, so servers that share a
   `cache_path_prefix` never serve each other's cached images. The default server uses its `cache_path_prefix` as it
   is, so do not give the default server a prefix of the form `<another server's prefix>/<that server's key>`, such as
@@ -108,14 +117,84 @@ The `server` parameter is added after the URL is signed, so it is not part of th
 unsigned server whose `source` overlaps a signed server's source lets anyone request any manipulation of the shared
 files, so keep an unsigned server's source apart from signed ones.
 
-A server other than the default validates signatures with a plain `GlideSignatureValidationService` built from its
-own `signature_key`. If you rebind `GlideSignatureValidationService` or `Signature`, or pass your own validation
-service to a controller subclass, for example to add expiry checks, those checks apply to the default server only.
-
-For a server other than the default, `glide_url()` builds its own `FluentUrlBuilder` rather than resolving one from
-the container, and it adds `server=` in the URL closure. If you replace that closure with `setUrlClosure()`, append
+`glide_url()` adds `server=` in the builder's URL closure. If you replace that closure with `setUrlClosure()`, append
 the `server` parameter yourself.
 
 With `group_cache_in_folders` on, a folder in the default server's source named like another server's key shares
 cache folders with that server. No wrong image is served, but Glide's `Server::deleteCache()` clears both. The package
 itself never calls `deleteCache()`.
+
+## Extension
+
+### One server's objects
+
+`AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface` gives everything that belongs to one server. The package
+binds nothing else for you to resolve:
+
+```php
+$server = app(ServerResolverInterface::class)->resolve('avatars');   // no argument gives the default server
+
+$server->glide();                // League\Glide\Server
+$server->signatureValidation();  // checks a request's signature
+$server->urlBuilder();           // League\Glide\Urls\UrlBuilder
+$server->fluentUrlBuilder();     // what glide_url() returns, a new one on each call
+```
+
+### Your own signature
+
+Glide signs with `md5`. To sign another way, for example with an HMAC or with an expiry time, bind your own
+`AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface` in a service provider. It returns the one
+`League\Glide\Signatures\SignatureInterface` a server uses both to sign URLs and to check requests, and it applies to
+every server:
+
+```php
+$this->app->bind(SignatureFactoryInterface::class, MySignatureFactory::class);
+```
+
+```php
+final class MySignatureFactory implements SignatureFactoryInterface
+{
+    public function forServer(ServerDefinition $definition): SignatureInterface
+    {
+        // Keep null meaning "signing off", as the package's own factory does.
+        return $definition->signatureKey === null
+            ? new AlwaysValidSignature()
+            : new MyHmacSignature($definition->signatureKey);
+    }
+}
+```
+
+### Your own controller
+
+If you would like to use your own image controller but still use the base functionality from the package then you will need to extend:
+
+```php
+AmpedWeb\GlideInABox\Controller\GlideImageController;
+```
+
+and name it in the config: `'imageController' => YourImageController::class`.
+
+* The controller's constructor takes `ServerResolverInterface`. If your controller has its own constructor, pass
+  the resolver to `parent::__construct()`.
+* If your controller overrides `image()`, call `parent::image()` to keep multiple-server selection.
+
+## Upgrading from 2.x
+
+1. Run `php artisan clear-compiled`. The package's service provider is no longer deferred, and a compiled
+   `bootstrap/cache/services.php` keeps treating it as deferred until it is rebuilt.
+2. Move your server settings into the `servers` list. In 2.x they sat at the top level of
+   `config/glideinabox.php`. Add a `servers` list holding one entry with `'server_key' => 'default'` and
+   `'is_default' => true`, and move every setting except `base_url` and `imageController` into that entry. Until you do, the first image request or `glide_url()` call throws
+   `InvalidArgumentException` naming the setting to move. The URLs and cached images of that server do not change.
+3. Check each `signature_key`. An empty string now throws. Use `null` to turn signing off, or set a real key.
+4. If you never published the config, images are now served under `/img`, not the site root. Publish the config and
+   set `base_url` to keep your old URLs.
+5. If your controller extends `GlideImageController` and has its own constructor, change it to take
+   `ServerResolverInterface` and pass it to the parent. The `$server` and `$signatureValidation` properties are gone:
+   use `$this->servers->resolve()`.
+6. Search your app for code that takes `League\Glide\Server`, `League\Glide\Signatures\Signature`,
+   `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` or `AmpedWeb\GlideUrl\FluentUrlBuilder` from
+   the container. The package no longer binds them. The first three now throw `BindingResolutionException`. The
+   last two do not throw: Laravel builds one with no base URL and no signature, so its URLs are wrong. Use
+   `ServerResolverInterface` in each case, and replace a `Signature` you bound yourself with a
+   `SignatureFactoryInterface`.

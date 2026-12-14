@@ -10,7 +10,7 @@ nav_order: 4
 ## Using a preset
 
 ```php
-/// Presets live inside the $presets array in config/glideinabox.php
+/// Presets live in a server's 'presets' array in config/glideinabox.php
 
 $presets = [
     'list' => [

@@ -40,23 +40,33 @@ consumers install the package on PHP >= 8.4.
 ## Architecture
 
 Everything is wired in `src/Providers/PackageServiceProvider.php` (auto-discovered via `extra.laravel.providers`). It
-is a `DeferrableProvider`, so its bindings are built lazily and read config at resolve time, not at register time.
-The server settings are read once, into the `ServerDefinitions` singleton, by the first binding that needs them. Any new binding must also be added to `provides()`.
+is not deferred: it registers the image route and merges the package's config, and both must happen before a request
+is routed. It binds three things, each built on first use: `ServerDefinitions` (the server settings, read once),
+`SignatureFactoryInterface` and `ServerResolverInterface`. It binds no Glide class. Everything that belongs to a
+server comes from the resolver.
 
-The config can define several image servers. `src/Support/ServerDefinitions.php` reads the whole `glideinabox`
-config into one `ServerDefinition` per server: the `servers` list when present (exactly one `is_default`, keys checked
-by `ServerKey`), otherwise the flat keys as one server keyed `default`. Only `base_url` and `imageController` are
-top-level settings shared by every server; `base_url` is read through `GlideConfig::baseUrl()`. `signature_key`,
-`source`, `watermarks` and `cache_path_prefix` are coerced by `GlideConfig::nullableString()` and
-`watermarksValue()`: `null` gives the default (except `cache_path_prefix`, where only a missing key gives `.cache`
-and `null` means no prefix), any other scalar becomes a string as PHP's coercion did before
+`register()` merges `src/config/glideinabox.php` under the app's config with `mergeConfigFrom`, which merges the top
+level only, so an app's `servers` list replaces the shipped one whole.
+
+The config defines image servers in a `servers` list, the only accepted shape. `src/Support/ServerDefinitions.php`
+reads the whole `glideinabox` config into one `ServerDefinition` per entry (exactly one `is_default`, keys checked by
+`ServerKey`). Only `base_url` and `imageController` are set outside the list; `base_url` is read through
+`GlideConfig::baseUrl()`. Any name in `ServerDefinition::settingNames()` found outside the list throws
+`InvalidArgumentException`, because it reaches no server and ignoring it once left signing off unnoticed.
+`signature_key`, `source`, `watermarks` and `cache_path_prefix` are coerced by `GlideConfig::nullableString()`,
+`signatureKeyValue()` and `watermarksValue()`: `null` gives the default (except `cache_path_prefix`, where only a
+missing key gives `.cache` and `null` means no prefix), any other scalar becomes a string as PHP's coercion did before
 (`false` gives `''`), and an array or object (other than a `FilesystemAdapter` for `watermarks`) throws
-`InvalidArgumentException` naming the full config path. The other keys (`driver`, `max_image_size`, `presets` and
-others) go to `ServerFactory` unchecked.
+`InvalidArgumentException` naming the full config path. A `signature_key` of `''` throws too. The other keys
+(`driver`, `max_image_size`, `presets` and others) go to `ServerFactory` unchecked.
 
-`src/Services/ServerResolver.php` (bound as `ServerResolverInterface`) builds each server once per key, in an instance
-property, never a static one. `Server::class` is the resolver's default server. A server other than the default
-caches under `<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root.
+`src/Services/ServerResolver.php` (bound as `ServerResolverInterface`) gives each server as one
+`src/Services/ImageServer.php`, built once per key in an instance property, never a static one. `resolve()` with no
+key gives the default server. An `ImageServer` builds, each on first use, the Glide `Server`, the
+`GlideSignatureValidationService` and the `UrlBuilder`, and gives a new `FluentUrlBuilder` on every call, because
+that builder keeps the path and parameters it is given. The resolver asks for the cache disk only when a Glide
+`Server` is built, so `glide_url()` never needs the disk. A server other than the default caches under
+`<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root.
 `docs/adr/0001-multiple-image-servers.md` records why.
 
 Request flow for `GET /{base_url}/{path}`:
@@ -65,48 +75,60 @@ Request flow for `GET /{base_url}/{path}`:
    `config('glideinabox.imageController')`, defaulting to `GlideImageController`. Users extend that controller rather
    than replace it.
 2. `GlideImageController::image()` prefixes the path with `base_url` and removes the `server` query parameter, which
-   `glide_url()` adds after signing. A missing, empty or default `server` uses the injected `Server` and validation
-   service; any other key uses the resolver's server and a validation service built from that server's signature.
-   An unknown or non-string `server` goes straight to the file-not-found callback or `abort(404)`, before the
-   signature is checked, so a signed install gives 404, not 403. It then calls
-   `GlideSignatureValidationService::validate()`. On failure it calls the controller's signature-failed callback if set,
-   otherwise `abort(403)`. `image()` ignores what `validate()` returns, so a callback that returns, rather than
+   `glide_url()` adds after signing. It asks its `ServerResolverInterface` for the requested server: a missing or
+   empty `server` means the default. An unknown or non-string `server` goes straight to the file-not-found callback
+   or `abort(404)`, before the signature is checked, so a signed install gives 404, not 403. It then calls that
+   server's `signatureValidation()->validate()`. On failure it calls the controller's signature-failed callback if
+   set, otherwise `abort(403)`. `image()` ignores what `validate()` returns, so a callback that returns, rather than
    throwing or aborting, lets the request carry on and the image is served. The callback is documented as returning
    `Closure|bool`; a callback that returns nothing throws `TypeError` once signing is on.
    Query keys that PHP parsed as integers are dropped before validation.
-3. It then calls `Server::getImageResponse()`. Any exception (missing file, Flysystem metadata error, anything else)
-   goes to the file-not-found callback if set, otherwise `abort(404)`.
+3. It asks the `ImageServer` for the Glide `Server` outside the `try`, so a server that cannot be built, for example
+   on a default disk without `getDriver()`, is an error and not a 404. It then calls `Server::getImageResponse()`.
+   Any exception from that call (missing file, Flysystem metadata error, anything else) goes to the file-not-found
+   callback if set, otherwise `abort(404)`.
 4. The `Server` is built with `src/Response/ResponseFactory.php`, the package's own Symfony `StreamedResponse` factory
    (it replaced `league/glide-symfony` in 1.0.0). It sets one-year public cache headers and handles `304 Not Modified`.
 
-Signing is off by default (`signature_key => null`), and each server has its own key. When the default server's key
-is empty (`null` or `''`) the provider binds `AlwaysValidSignature` (a no-op `SignatureInterface`) into the
-validation service. A `null` key also gives `UrlBuilderFactory` a null key, so generated URLs carry no `s`
-parameter; a `''` key still signs URLs, with an empty key, but nothing checks the signature. Setting a key switches
-both sides on together. `ServerDefinition::signature()` and `urlBuilder()` do the same for other servers.
+Signing is off by default (`signature_key => null`), and each server has its own key.
+`SignatureFactoryInterface::forServer()` returns the one `SignatureInterface` a server uses both to sign URLs and to
+validate requests, so the two cannot disagree. `src/Signatures/SignatureFactory.php`, the bound implementation, gives
+`AlwaysValidSignature` for a `null` key (it adds no `s` parameter and accepts every request) and Glide's `Signature`
+for any other key. An app changes signing for every server by binding its own factory.
 
 Storage: each server's source filesystem is a local Flysystem adapter rooted at its `source` (default
 `public_path('storage')`). The cache uses the app's default Laravel disk driver with `cache_path_prefix`. Watermarks
 accept either a path or a `FilesystemAdapter` instance.
 
-`glide_url()` in `src/helpers.php` strips a leading `/storage/` from the path and normalises backslashes, so paths from
-`Storage::url()` work directly. Its second argument names a server: for a server other than the default it builds a
-`FluentUrlBuilder` over that server's `UrlBuilder` and appends `server=<key>` in the URL closure.
+`glide_url()` in `src/helpers.php` returns `resolve($server)->fluentUrlBuilder()` with the path set. `ImageServer`
+sets the builder's two closures. The path closure strips a leading `/storage/` and normalises backslashes, so paths
+from `Storage::url()` work directly. The URL closure makes the URL absolute and, for a server other than the default,
+appends `server=<key>` after the builder has signed.
 
 ## Testing notes
 
-- `tests/TestCase.php` (Orchestra Testbench) loads `src/config/glideinabox.php` but overrides `base_url` to `''` and
-  `max_image_size` to `50 * 50`. Test URLs therefore have no `/img` prefix.
-  To test a non-empty `base_url`, set it in `defineEnvironment()` as well as after `parent::setUp()`, because the
-  route prefix is read when the provider boots (see `tests/Feature/BaseUrlPrefixTest.php`).
+- `tests/TestCase.php` (Orchestra Testbench) runs on the shipped config as the provider merges it. Its
+  `#[WithConfig('glideinabox.base_url', '', defer: false)]` sets `base_url` to `''` before the provider registers,
+  and `setUp()` sets the default server's `max_image_size` to `50 * 50`. Test URLs therefore have no `/img` prefix.
+  To test a non-empty `base_url`, set it before the provider boots, in `defineEnvironment()` or a
+  `#[DefineEnvironment]` method, because the route prefix is read at boot (see `tests/Feature/BaseUrlPrefixTest.php`).
+  Testbench runs `defineEnvironment()` after the `#[DefineEnvironment]` methods, so a base class must not set
+  `base_url` there.
+- Testbench boots through the console kernel, which loads every deferred provider, so it cannot show whether the
+  route exists in a web request. `tests/Feature/HttpBootRouteTest.php` boots a plain application through the HTTP
+  kernel for that.
+- Testbench keeps a compiled provider manifest in `vendor/orchestra/testbench-core/laravel/bootstrap/cache/`. It is
+  only rebuilt when the list of providers changes, so after changing how the provider registers, run
+  `vendor/bin/testbench package:purge-skeleton` or tests keep the old behaviour.
 - `tests/ImageTestCase.php` copies `tests/fixtures/cat.png` onto the `public` disk; extend it for tests that need a
   real image. `tests/Concerns/ConfiguresTwoServers.php` adds a default server `main` and a second server
-  `otherserver` with its own source.
+  `otherserver` with its own source. `tests/Doubles/ServerNameSignatureFactory.php` is an app's own signature
+  factory, unlike Glide's, for tests that must tell which signature was used.
 - Use PHPUnit's own test doubles (`createMock()`, `createStub()`), not Mockery: they are typed as the mocked class,
   so PHPStan accepts them without an extension.
-- Because signing is off by default, a test that expects a 403 must set `glideinabox.signature_key` first (as
-  `ImageResponseTest` does). Without it the request falls through to a 404, and `NotFoundHttpException` is itself an
-  `HttpException`.
+- Because signing is off by default, a test that expects a 403 must set `glideinabox.servers.0.signature_key` first
+  (as `ImageResponseTest` does). Without it the request falls through to a 404, and `NotFoundHttpException` is itself
+  an `HttpException`.
 
 ## Branching and releases
 
@@ -182,8 +204,6 @@ These do not reflect the current code; do not rely on them without checking:
 
 - `Jenkinsfile` targets PHP 7.3 to 8.0 and checks out a different fork. `composer.json` requires PHP >= 8.4.
 - `README.md` lists PHP >= 7.3 and `league/glide-laravel`, which is no longer a dependency.
-- `docs/static-site/configuration.md` shows a Flysystem v1 `Local` adapter and a set `signature_key`; the shipped
-  config uses a plain path and `null`.
 
 `docs/static-site/` is a Jekyll site (just-the-docs theme) published to GitHub Pages by
 `.github/workflows/pages.yml` on every push to `main`. `CHANGELOG.md` follows Keep a Changelog; add entries under
