@@ -43,19 +43,30 @@ Everything is wired in `src/Providers/PackageServiceProvider.php` (auto-discover
 is a `DeferrableProvider`, so its bindings are built lazily and every binding reads `config('glideinabox.*')` at
 resolve time, not at register time. Any new binding must also be added to `provides()`.
 
-`base_url`, `signature_key`, `source` and `watermarks` are read through `src/Support/GlideConfig.php` (`baseUrl()`,
-`signatureKey()`, `sourcePath()`, `watermarks()`), not `config()`. `null` gives the default, any other scalar becomes
-a string as PHP's coercion did before (`false` gives `''`), and an array or object (other than a `FilesystemAdapter`
-for `watermarks`) throws `InvalidArgumentException` naming the key. The other keys in the `Server` binding
-(`cache_path_prefix`, `driver`, `max_image_size`, `presets` and others) still go to `ServerFactory` through
-`config()` unchecked.
+The config can define several image servers. `src/Support/ServerDefinitions.php` reads the whole `glideinabox`
+config into one `ServerDefinition` per server: the `servers` list when present (exactly one `is_default`, keys checked
+by `ServerKey`), otherwise the flat keys as one server keyed `default`. Only `base_url` and `imageController` are
+top-level settings shared by every server; `base_url` is read through `GlideConfig::baseUrl()`. `signature_key`,
+`source`, `watermarks` and `cache_path_prefix` are coerced by `GlideConfig::nullableString()` and
+`watermarksValue()`: `null` gives the default, any other scalar becomes a string as PHP's coercion did before
+(`false` gives `''`), and an array or object (other than a `FilesystemAdapter` for `watermarks`) throws
+`InvalidArgumentException` naming the full config path. The other keys (`driver`, `max_image_size`, `presets` and
+others) go to `ServerFactory` unchecked.
+
+`src/Services/ServerResolver.php` (bound as `ServerResolverInterface`) builds each server once per key, in an instance
+property, never a static one. `Server::class` is the resolver's default server. A server other than the default
+caches under `<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root.
+`docs/adr/0001-multiple-image-servers.md` records why.
 
 Request flow for `GET /{base_url}/{path}`:
 
 1. `src/routes/web.php` registers the route `glideinabox.image`. The controller class comes from
    `config('glideinabox.imageController')`, defaulting to `GlideImageController`. Users extend that controller rather
    than replace it.
-2. `GlideImageController::image()` prefixes the path with `base_url`, then calls
+2. `GlideImageController::image()` prefixes the path with `base_url` and removes the `server` query parameter, which
+   `glide_url()` adds after signing. A missing, empty or default `server` uses the injected `Server` and validation
+   service; any other key uses the resolver's server and a validation service built from that server's signature,
+   and an unknown key goes to the file-not-found handling in step 3. It then calls
    `GlideSignatureValidationService::validate()`. On failure it calls the controller's signature-failed callback if set,
    otherwise `abort(403)`. `image()` ignores what `validate()` returns, so a callback that returns, rather than
    throwing or aborting, lets the request carry on and the image is served. The callback is documented as returning
@@ -66,16 +77,18 @@ Request flow for `GET /{base_url}/{path}`:
 4. The `Server` is built with `src/Response/ResponseFactory.php`, the package's own Symfony `StreamedResponse` factory
    (it replaced `league/glide-symfony` in 1.0.0). It sets one-year public cache headers and handles `304 Not Modified`.
 
-Signing is off by default (`signature_key => null`). When the key is empty the provider binds
-`AlwaysValidSignature` (a no-op `SignatureInterface`) into the validation service, and `UrlBuilderFactory` is given a
-null key so generated URLs carry no `s` parameter. Setting a key switches both sides on together.
+Signing is off by default (`signature_key => null`), and each server has its own key. When the default server's key
+is empty the provider binds `AlwaysValidSignature` (a no-op `SignatureInterface`) into the validation service, and
+`UrlBuilderFactory` is given a null key so generated URLs carry no `s` parameter. Setting a key switches both sides
+on together. `ServerDefinition::signature()` and `urlBuilder()` do the same for other servers.
 
-Storage: the source filesystem is a local Flysystem adapter rooted at `glideinabox.source` (default
+Storage: each server's source filesystem is a local Flysystem adapter rooted at its `source` (default
 `public_path('storage')`). The cache uses the app's default Laravel disk driver with `cache_path_prefix`. Watermarks
 accept either a path or a `FilesystemAdapter` instance.
 
 `glide_url()` in `src/helpers.php` strips a leading `/storage/` from the path and normalises backslashes, so paths from
-`Storage::url()` work directly.
+`Storage::url()` work directly. Its second argument names a server: for a server other than the default it builds a
+`FluentUrlBuilder` over that server's `UrlBuilder` and appends `server=<key>` in the URL closure.
 
 ## Testing notes
 
@@ -84,7 +97,8 @@ accept either a path or a `FilesystemAdapter` instance.
   To test a non-empty `base_url`, set it in `defineEnvironment()` as well as after `parent::setUp()`, because the
   route prefix is read when the provider boots (see `tests/Feature/BaseUrlPrefixTest.php`).
 - `tests/ImageTestCase.php` copies `tests/fixtures/cat.png` onto the `public` disk; extend it for tests that need a
-  real image.
+  real image. `tests/Concerns/ConfiguresTwoServers.php` adds a default server `main` and a second server
+  `otherserver` with its own source.
 - Use PHPUnit's own test doubles (`createMock()`, `createStub()`), not Mockery: they are typed as the mocked class,
   so PHPStan accepts them without an extension.
 - Because signing is off by default, a test that expects a 403 must set `glideinabox.signature_key` first (as

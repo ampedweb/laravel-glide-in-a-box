@@ -16,6 +16,24 @@ Types of changes
 
 ## [Unreleased]
 
+### Added
+* Multiple image servers: an optional `servers` list in `config/glideinabox.php`, each entry keyed by `server_key`
+  with exactly one `is_default`. `glide_url($path, $serverKey)` builds a URL for a named server, and requests pick
+  their server with a `server` query parameter, which is not part of the signature. Without a `servers` list the
+  existing flat config is one server keyed `default`, so existing configs keep working.
+* `ServerResolverInterface::resolveServerByKey()`, bound in the container, which builds each server once.
+
+### Changed
+* A request whose `server` query parameter names no configured server now returns 404 (or calls the file-not-found
+  callback). Before, Glide ignored the parameter and served the image.
+* Glide's `base_url` now comes from the same value as the route prefix. When `base_url` is missing from the config
+  entirely, Glide no longer strips a leading `img/` from the path.
+* The glideinabox config is read once, by the first binding resolved. Changing config afterwards no longer reaches
+  `Server`, `UrlBuilder` or the signature bindings, and `forgetInstance(Server::class)` alone no longer rebuilds the
+  server: forget `ServerResolverInterface::class` and `ServerDefinitions::class` as well.
+* An invalid `source` or `watermarks` value now throws `InvalidArgumentException` when `glide_url()` is called, not
+  only when an image is requested.
+
 ## 2.0.0 - 2026-12-12
 
 ### Removed
