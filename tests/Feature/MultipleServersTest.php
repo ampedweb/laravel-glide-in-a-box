@@ -4,10 +4,10 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 use AmpedWeb\GlideInABox\Controller\GlideImageController;
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
+use AmpedWeb\GlideInABox\Tests\Concerns\ConfiguresTwoServers;
 use AmpedWeb\GlideInABox\Tests\ImageTestCase;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use League\Glide\Urls\UrlBuilderFactory;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
@@ -18,25 +18,17 @@ class MultipleServersTest extends ImageTestCase
 {
     private const string OTHER_KEY = 'other-secret';
 
-    private string $otherSource;
+    use ConfiguresTwoServers;
 
     public function setUp(): void
     {
         parent::setUp();
-
-        $this->otherSource = storage_path('framework/testing/glide-other-source');
-        File::ensureDirectoryExists($this->otherSource);
-        File::copy(__DIR__ . '/../fixtures/cat.png', $this->otherSource . '/only-other.png');
-        File::put($this->otherSource . '/cat.png', self::sevenByThreePng());
-
-        $this->configureServers(defaultSignatureKey: null, otherSignatureKey: null);
+        $this->setUpTwoServers();
     }
 
     public function tearDown(): void
     {
-        File::deleteDirectory($this->otherSource);
-        Storage::deleteDirectory('.cache');
-
+        $this->tearDownTwoServers();
         parent::tearDown();
     }
 
@@ -161,22 +153,6 @@ class MultipleServersTest extends ImageTestCase
         Config::set('glideinabox.base_url', 'img');
     }
 
-    private function configureServers(?string $defaultSignatureKey, ?string $otherSignatureKey): void
-    {
-        Config::set('glideinabox.servers', [
-            [
-                'server_key' => 'main',
-                'is_default' => true,
-                'source' => public_path('storage'),
-                'signature_key' => $defaultSignatureKey,
-            ],
-            [
-                'server_key' => 'otherserver',
-                'source' => $this->otherSource,
-                'signature_key' => $otherSignatureKey,
-            ],
-        ]);
-    }
 
     /**
      * @param array<string, string> $params
@@ -186,13 +162,4 @@ class MultipleServersTest extends ImageTestCase
         return UrlBuilderFactory::create('/', $key)->getUrl($path, $params);
     }
 
-    private static function sevenByThreePng(): string
-    {
-        $image = imagecreatetruecolor(7, 3);
-        self::assertNotFalse($image);
-        ob_start();
-        imagepng($image);
-
-        return (string) ob_get_clean();
-    }
 }
