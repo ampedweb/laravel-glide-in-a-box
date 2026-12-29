@@ -31,16 +31,18 @@ Rotate the image 90 degrees
 
 ```php 
 glide_url('/path/to/your_amazing_image.jpeg')->orientation(90)->url()
-//With Constants
+//With Enum Cases
+use AmpedWeb\GlideUrl\Enums\Rotate;
+
 glide_url('/path/to/your_amazing_image.jpeg')->orientation(Rotate::R90)->url()
 ```
 
-#### Orientation Constants
+#### Orientation Enum Cases
 
 ```php
-namespace AmpedWeb\GlideUrl\Interfaces\Rotate;
+use AmpedWeb\GlideUrl\Enums\Rotate;
 
-Rotate::AUTO // same as "auto"
+Rotate::Auto // same as "auto"
 Rotate::R0 // same as "0"
 Rotate::R90  // same as "90"
 Rotate::R180 // same as "180"

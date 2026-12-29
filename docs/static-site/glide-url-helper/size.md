@@ -66,22 +66,23 @@ Width of image 250 & Height of image is 250 pixels with a crop
 glide_url('/path/to/your_amazing_image.jpeg')->size(250,250)->fit('crop')->url()
 ```
 
-#### Fit Constants
+#### Fit Enum Cases
 
 ```php 
+use AmpedWeb\GlideUrl\Enums\Fit;
 
 /**
  * @var string Default.  Resize the image to fit within the width and height boundaries without cropping,
  * distorting or altering the aspect ratio.
  */  
- Fit::CONTAIN //same as "contain"
+ Fit::Contain //same as "contain"
 
 /**
  * Resizes the image to fill the width and height boundaries and crops any excess image data. The
  * resulting image will match the width and height constraints without distorting the image. See the crop page
  * for more information.
  */    
-Fit::CROP //same as "crop"
+Fit::Crop //same as "crop"
 
 
 /**
@@ -89,7 +90,7 @@ Fit::CROP //same as "crop"
  * image, and the remaining space is filled with the background color. The resulting image will match the
  * constraining dimensions.
  */   
-Fit::FILL 
+Fit::Fill 
     
 
 /**
@@ -97,12 +98,12 @@ Fit::FILL
  * altering the aspect ratio, and will also not increase the size of the image if it is smaller than the
  * output size.
  */     
-Fit::MAX 
+Fit::Max 
     
     
 /**
  * Stretches the image to fit the constraining dimensions exactly. The resulting image will fill the
  * dimensions, and will not maintain the aspect ratio of the input image.
  */
-Fit::STRETCH
+Fit::Stretch
 ```

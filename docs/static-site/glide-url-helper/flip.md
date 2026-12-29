@@ -29,17 +29,19 @@ Flips the image. Accepts v, h and both.
 Vertically flip the image
 
 ```php 
+use AmpedWeb\GlideUrl\Enums\Flip;
+
 glide_url('/path/to/your_amazing_image.jpeg')->flip('v')->url()
 //OR
-glide_url('/path/to/your_amazing_image.jpeg')->flip(Flip::VERTICAL)->url()
+glide_url('/path/to/your_amazing_image.jpeg')->flip(Flip::Vertical)->url()
 ```
 
-#### Flip Constants
+#### Flip Enum Cases
 
 ```php
-namespace AmpedWeb\GlideUrl\Interfaces\Flip;
+use AmpedWeb\GlideUrl\Enums\Flip;
 
-Flip::VERTICAL // same as "v"
-Flip::HORIZONTAL // same as "h"
-Flip::BOTH // same as 'both'
+Flip::Vertical // same as "v"
+Flip::Horizontal // same as "h"
+Flip::Both // same as 'both'
 ```

@@ -53,17 +53,19 @@ glide_url('/path/to/your_amazing_image.jpeg')->filt('greyscale')->url()
 //OR
 glide_url('/path/to/your_amazing_image.jpeg')->filter('greyscale')->url()
 
-//With Constants
-glide_url('/path/to/your_amazing_image.jpeg')->filt(Filter::GREYSCALE)->url()
+//With Enum Cases
+use AmpedWeb\GlideUrl\Enums\Filter;
+
+glide_url('/path/to/your_amazing_image.jpeg')->filt(Filter::Greyscale)->url()
 //OR
-glide_url('/path/to/your_amazing_image.jpeg')->filter(Filter::GREYSCALE)->url()
+glide_url('/path/to/your_amazing_image.jpeg')->filter(Filter::Greyscale)->url()
 ```
 
-#### Filter Constants
+#### Filter Enum Cases
 
 ```php
-namespace AmpedWeb\GlideUrl\Interfaces\Filter;
+use AmpedWeb\GlideUrl\Enums\Filter;
 
-Filter::GREYSCALE // same as "greyscale"
-Filter::SEPIA // same as "sepia"
+Filter::Greyscale // same as "greyscale"
+Filter::Sepia // same as "sepia"
 ```

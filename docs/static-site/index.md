@@ -53,14 +53,18 @@ An example using a preset as a base and then making a few alterations using the 
 ```php
 glide_url($pathToYourImageFile)->preset('medium')->filter('sepia')->url();
 ```
-There are also predefined constants if you prefer using those rather than strings, e.g:
+There are also enum cases if you prefer using those rather than strings, e.g:
 ```php
-glide_url($pathToYourImageFile)->preset('medium')->filter(Effects::$FILTER_SEPIA)->url();
+use AmpedWeb\GlideUrl\Enums\Filter;
+
+glide_url($pathToYourImageFile)->preset('medium')->filter(Filter::Sepia)->url();
 ```
 You can also build a completely custom image with no preset.
 Below is a 200x100 px cropped webp image at 50% quality:
 ```php
-glide_url($pathToYourImageFile)->size(200,100)->fit(Size::$FIT_CROP)->webp(50)->url();
+use AmpedWeb\GlideUrl\Enums\Fit;
+
+glide_url($pathToYourImageFile)->size(200,100)->fit(Fit::Crop)->webp(50)->url();
 ```
 
 Always remember to call the `->url()` method when you are done configuring your image.

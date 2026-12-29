@@ -25,11 +25,11 @@ All descriptions are directly quoted from the above docs.
 ## Brightness
 Adjusts the image brightness. Use values between -100 and +100, where 0 represents no change.
 
-Get your image at 40% brighness:
+Get your image at 40% brightness:
 ```php 
 glide_url('/path/to/your_amazing_image.jpeg')->bri(40)->url()
 //OR
-glide_url('/path/to/your_amazing_image.jpeg')->brighness(40)->url()
+glide_url('/path/to/your_amazing_image.jpeg')->brightness(40)->url()
 ```
 ----------------------
 ## Contrast

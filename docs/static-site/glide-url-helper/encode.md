@@ -28,8 +28,6 @@ Defines the quality of the image. Use values between 0 and 100. Defaults to 90. 
 jpg or pjpg.
 
 ```php 
-glide_url('/path/to/your_amazing_image.jpeg')->q(25)->url()
-//OR
 glide_url('/path/to/your_amazing_image.jpeg')->quality(25)->url()
 ```
 

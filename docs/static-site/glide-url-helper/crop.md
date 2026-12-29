@@ -43,26 +43,28 @@ crop-left, crop-center, crop-right, crop-bottom-left, crop-bottom or crop-bottom
 the same as crop
 
 ```php 
+use AmpedWeb\GlideUrl\Enums\Crop;
+
 glide_url('/path/to/your_amazing_image.jpeg')->cropToPosition(100,100,'crop-top-left')->url()
 //OR
-glide_url('/path/to/your_amazing_image.jpeg')->cropToPosition(100,100,Crop::TOP_LEFT)->url()
+glide_url('/path/to/your_amazing_image.jpeg')->cropToPosition(100,100,Crop::TopLeft)->url()
 ```
 
-#### Position Constants
+#### Position Enum Cases
 
 ```php
 
-    namespace AmpedWeb\GlideUrl\Interfaces\Crop;
+    use AmpedWeb\GlideUrl\Enums\Crop;
 
-    Crop::TOP_LEFT // same as "crop-top-left"
-    Crop::TOP // same as "top"
-    Crop::TOP_RIGHT  // same as "crop-top-right"
-    Crop::LEFT // same as "crop-left"
-    Crop::CENTER // same as "crop-center"
-    Crop::RIGHT // same as "crop-right"
-    Crop::BOTTOM_LEFT // same as "crop-bottom-left"
-    Crop::BOTTOM // same as "crop-bottom"
-    Crop::BOTTOM_RIGHT // same as "crop-bottom-right"
+    Crop::TopLeft // same as "crop-top-left"
+    Crop::Top // same as "crop-top"
+    Crop::TopRight  // same as "crop-top-right"
+    Crop::Left // same as "crop-left"
+    Crop::Center // same as "crop-center"
+    Crop::Right // same as "crop-right"
+    Crop::BottomLeft // same as "crop-bottom-left"
+    Crop::Bottom // same as "crop-bottom"
+    Crop::BottomRight // same as "crop-bottom-right"
 ```
 
 ----------------------
@@ -75,7 +77,7 @@ defined using two offset percentages: crop-x%-y%.
 ### Exact Focal Point
 
 ```php 
-glide_url('/path/to/your_amazing_image.jpeg')->cropToFocalPoint(25,75)->url()
+glide_url('/path/to/your_amazing_image.jpeg')->cropToFocalPoint(100,100,25,75)->url()
 ```
 
 ### Exact Focal Point with Zoom
@@ -85,7 +87,7 @@ is the equivalent of a 100% zoom. (eg. x%-y%-2 is the equivalent of viewing the 
 1-10.
 
 ```php 
-glide_url('/path/to/your_amazing_image.jpeg')->cropToFocalPoint(25,75,2)->url()
+glide_url('/path/to/your_amazing_image.jpeg')->cropToFocalPoint(100,100,25,75,2)->url()
 ```
 
 ----------------------

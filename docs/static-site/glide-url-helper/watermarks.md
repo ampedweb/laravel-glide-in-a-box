@@ -60,27 +60,30 @@ glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png'
 Sets how the watermark is fitted to its target dimensions.
 
 ```php 
+use AmpedWeb\GlideUrl\Enums\Fit;
+
 glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png')->markFit('crop')->url()
 //OR
-glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png')->markFit(Fit::CROP)->url()
+glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png')->markFit(Fit::Crop)->url()
 ```
 
-#### Mark Fit Constants
+#### Mark Fit Enum Cases
 
 ```php 
+use AmpedWeb\GlideUrl\Enums\Fit;
 
 /**
  * @var string Default.  Resize the image to fit within the width and height boundaries without cropping,
  * distorting or altering the aspect ratio.
  */  
- Fit::CONTAIN //same as "contain"
+ Fit::Contain //same as "contain"
 
 /**
  * Resizes the image to fill the width and height boundaries and crops any excess image data. The
  * resulting image will match the width and height constraints without distorting the image. See the crop page
  * for more information.
  */    
-Fit::CROP //same as "crop"
+Fit::Crop //same as "crop"
 
 
 /**
@@ -88,7 +91,7 @@ Fit::CROP //same as "crop"
  * image, and the remaining space is filled with the background color. The resulting image will match the
  * constraining dimensions.
  */   
-Fit::FILL 
+Fit::Fill 
     
 
 /**
@@ -96,14 +99,14 @@ Fit::FILL
  * altering the aspect ratio, and will also not increase the size of the image if it is smaller than the
  * output size.
  */     
-Fit::MAX 
+Fit::Max 
     
     
 /**
  * Stretches the image to fit the constraining dimensions exactly. The resulting image will fill the
  * dimensions, and will not maintain the aspect ratio of the input image.
  */
-Fit::STRETCH
+Fit::Stretch
 ```
 
 ## X-offset
@@ -148,31 +151,33 @@ Sets where the watermark is positioned. Accepts top-left, top, top-right, left, 
 bottom-right. Default is center.
 
 ```php 
+use AmpedWeb\GlideUrl\Enums\Position;
+
 glide_url('/path/to/your_amazing_image.jpeg')
          ->mark('your_amazing_watermark.png')
          ->markPos('top-left')->url()
 //OR
 glide_url('/path/to/your_amazing_image.jpeg')
          ->mark('your_amazing_watermark.png')
-         ->markPos(Position::TOP_LEFT)->url()
+         ->markPos(Position::TopLeft)->url()
 ```
 
 ----------------------
 
-#### Position Constants
+#### Position Enum Cases
 
 ```php
-namespace AmpedWeb\GlideUrl\Interfaces\Position;
+use AmpedWeb\GlideUrl\Enums\Position;
 
-Position::TOP_LEFT // same as "top-left"
-Position::TOP // same as "top"
-Position::TOP_RIGHT  // same as "top-right"
-Position::LEFT // same as "left"
-Position::CENTER // same as "center"
-Position::RIGHT // same as "right"
-Position::BOTTOM_LEFT // same as "bottom-left"
-Position::BOTTOM // same as "bottom"
-Position::BOTTOM_RIGHT // same as "bottom-right"
+Position::TopLeft // same as "top-left"
+Position::Top // same as "top"
+Position::TopRight  // same as "top-right"
+Position::Left // same as "left"
+Position::Center // same as "center"
+Position::Right // same as "right"
+Position::BottomLeft // same as "bottom-left"
+Position::Bottom // same as "bottom"
+Position::BottomRight // same as "bottom-right"
 ```
 ----------------------
 
