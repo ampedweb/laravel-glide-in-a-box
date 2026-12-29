@@ -3,13 +3,18 @@
 namespace AmpedWeb\GlideInABox\Controller;
 
 use Closure;
-use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
-use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
-use AmpedWeb\GlideInABox\Services\ImageServer;
-use AmpedWeb\GlideInABox\Support\GlideConfig;
 use Exception;
 use Illuminate\Routing\Controller;
+use AmpedWeb\GlideInABox\Support\GlideConfig;
 use League\Glide\Filesystem\FileNotFoundException;
+use AmpedWeb\GlideInABox\Support\ServerDefinition;
+use AmpedWeb\GlideInABox\Support\ServerDefinitions;
+use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
+use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
+use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
+use AmpedWeb\GlideInABox\Interfaces\GlideServerFactoryInterface;
+use AmpedWeb\GlideInABox\Services\GlideSignatureValidationService;
+use AmpedWeb\GlideInABox\Interfaces\SignatureValidationServiceInterface;
 
 class GlideImageController extends Controller
 {
@@ -18,7 +23,12 @@ class GlideImageController extends Controller
 
     protected ?Closure $fileNotFoundCallback = null;
 
-    public function __construct(protected readonly ServerResolverInterface $servers)
+    public function __construct(
+        protected readonly ServerResolverInterface   $servers,
+        private readonly ServerDefinitions           $serverDefinitions,
+        private readonly GlideServerFactoryInterface $glideServerFactory,
+        private readonly SignatureFactoryInterface   $signatureFactory,
+    )
     {
     }
 
@@ -40,8 +50,10 @@ class GlideImageController extends Controller
         // glide_url() appends the server parameter after signing, so it is never part of the signature.
         unset($params['server']);
 
+
+
         try {
-            $server = $this->requestedServer();
+            $serverDefinition = $this->requestedServerDefinition();
         } catch (UnknownServerException $e) {
             return $this->imageNotFound($e);
         }
@@ -51,35 +63,37 @@ class GlideImageController extends Controller
         $signedPath = '/' . ltrim($path, '/');
 
         //If we don't pass validation this will "abort" or call our callback if we have one
-        $server->signatureValidation()->validate($signedPath, $params, $this->signatureFailedCallback);
+        $this->signatureValidationFromDefinition($serverDefinition)
+             ->validate($signedPath, $params, $this->signatureFailedCallback);
 
-        // Built outside the try below: a server that cannot be built is a fault in the app, not a missing image.
-        $glide = $server->glide();
+        $glideServer = $this->glideServerFactory->fromServerDefinition($serverDefinition);
 
         try {
-            return $glide->getImageResponse($path, $params);
+            return $glideServer->getImageResponse($path, $params);
         } catch (FileNotFoundException | Exception $e) {
             return $this->imageNotFound($e);
         }
     }
 
+    private function signatureValidationFromDefinition(ServerDefinition $serverDefinition): SignatureValidationServiceInterface
+    {
+        return new GlideSignatureValidationService(
+            $this->signatureFactory->forServer($serverDefinition)
+        );
+    }
+
     /**
-     * @return ImageServer The server named by the request's server parameter, or the default when it names none.
-     *
-     * @throws UnknownServerException When the parameter names no configured server.
+     * @return ServerDefinition The server named by the request's server parameter, or the default when it names none.
      */
-    private function requestedServer(): ImageServer
+    private function requestedServerDefinition(): ServerDefinition
     {
         $key = request()->query('server');
-        if ($key === null || $key === '') {
-            return $this->servers->resolve();
-        }
 
-        if (!is_string($key)) {
+        if (!is_string($key) && $key !== null) {
             throw UnknownServerException::forNonStringKey($key);
         }
 
-        return $this->servers->resolve($key);
+        return $key === null || $key === '' ? $this->serverDefinitions->default() : $this->serverDefinitions->get($key);
     }
 
     private function imageNotFound(Exception $e): mixed

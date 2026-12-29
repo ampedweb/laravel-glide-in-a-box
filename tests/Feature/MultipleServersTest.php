@@ -100,17 +100,6 @@ class MultipleServersTest extends ImageTestCase
         $this->withoutExceptionHandling()->get('/cat.png?w=10');
     }
 
-    public function test_the_controller_is_built_from_the_resolver_alone(): void
-    {
-        $controller = new GlideImageController(app(ServerResolverInterface::class));
-        request()->query->set('w', '10');
-
-        $response = $controller->image('cat.png');
-
-        self::assertInstanceOf(Response::class, $response);
-        self::assertSame(200, $response->getStatusCode());
-    }
-
     /**
      * @param array<string, mixed> $server
      */
