@@ -16,8 +16,6 @@ Types of changes
 
 ## [Unreleased]
 
-## 3.0.0 - 2026-12-29
-
 ### Added
 * Multiple image servers: a `servers` list in `config/glideinabox.php`, each entry keyed by `server_key` with
   exactly one `is_default`. `glide_url($path, $serverKey)` builds a URL for a named server, and requests pick their
@@ -249,4 +247,4 @@ Types of changes
 ### Fixed
 * Broken unit tests in ImageResponseTest
 
-[Unreleased]: https://github.com/ampedweb/laravel-glide-in-a-box/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/ampedweb/laravel-glide-in-a-box/compare/v2.0.0...HEAD
