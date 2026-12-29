@@ -62,6 +62,9 @@ Types of changes
   strips and that generated URLs start with. Changing them afterwards has no effect until
   `ServerDefinitions::class`, `ServerFactoryInterface::class` and `FluentUrlBuilderFactory::class` are forgotten from
   the container.
+* BREAKING - The default filesystem disk, which holds the Glide cache, must now be an
+  `Illuminate\Filesystem\FilesystemAdapter`. Before, any disk with a `getDriver()` method was accepted. A custom disk
+  registered with `Storage::extend()` that does not return one now throws `LogicException` when an image is requested.
 * An invalid `source` or `watermarks` value now throws `InvalidArgumentException` when `glide_url()` is called, not
   only when an image is requested.
 * An array `cache_path_prefix` now throws `InvalidArgumentException` naming its config path, in place of a

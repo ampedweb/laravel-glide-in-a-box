@@ -74,14 +74,14 @@ class PackageServiceProvider extends ServiceProvider
     }
 
     /**
-     * The disk contract has no getDriver(); checking for the method rather than a class keeps custom disks
-     * registered with Storage::extend() working.
+     * The disk contract has no getDriver(), and only Laravel's FilesystemAdapter promises that it gives the
+     * FilesystemOperator Glide needs. A disk registered with Storage::extend() must return one, or a subclass.
      */
     private function cacheFilesystem(Filesystem $disk): FilesystemOperator
     {
         if (!$disk instanceof FilesystemAdapter) {
             throw new LogicException(
-                'The default filesystem disk must provide getDriver() to be used as the Glide cache.'
+                'The default filesystem disk must be an ' . FilesystemAdapter::class . ' to be used as the Glide cache.'
             );
         }
 
