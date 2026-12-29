@@ -41,10 +41,9 @@ consumers install the package on PHP >= 8.4.
 
 Everything is wired in `src/Providers/PackageServiceProvider.php` (auto-discovered via `extra.laravel.providers`). It
 is not deferred: it registers the image route and merges the package's config, and both must happen before a request
-is routed. It binds three things, each built on first use: `ServerDefinitions` (the server settings, read once),
-`SignatureFactoryInterface` and `ServerResolverInterface`. The last two are what an app replaces, so they use
-`bindIf` and `singletonIf` and an app's own, bound earlier, are kept. It binds no Glide class. Everything that belongs
-to a server comes from the resolver.
+is routed. It binds four things, each built on first use: `ServerDefinitions` (the server settings, read once),
+`FluentUrlBuilderFactory`, `ServerFactoryInterface` and `SignatureFactoryInterface`. The last two are what an app
+replaces, so they use `singletonIf` and `bindIf` and an app's own, bound earlier, are kept. It binds no Glide class.
 
 `register()` merges `src/config/glideinabox.php` under the app's config with `mergeConfigFrom`, which merges the top
 level only, so an app's `servers` list replaces the shipped one whole.
@@ -61,14 +60,13 @@ missing key gives `.cache` and `null` means no prefix), any other scalar becomes
 `InvalidArgumentException` naming the full config path. A `signature_key` of `''` throws too. The other keys
 (`driver`, `max_image_size`, `presets` and others) go to `ServerFactory` unchecked.
 
-`src/Services/ServerResolver.php` (bound as `ServerResolverInterface`) gives each server as one
-`src/Services/ImageServer.php`, built once per key in an instance property, never a static one. `resolve()` with no
-key gives the default server. An `ImageServer` builds, each on first use, the Glide `Server`, the
-`GlideSignatureValidationService` and the `UrlBuilder`, and gives a new `FluentUrlBuilder` on every call, because
-that builder keeps the path and parameters it is given. The resolver asks for the cache disk only when a Glide
-`Server` is built, so `glide_url()` never needs the disk. A server other than the default caches under
-`<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root.
-`docs/adr/0002-one-resolution-path-per-server.md` records why, and supersedes ADR 0001.
+Each object that belongs to a server is built from its `ServerDefinition` by a factory of its own.
+`ServerDefinitions::fromServerKey()` finds the definition; a `null` or empty key gives the default server.
+`src/Factories/ServerFactory.php` (bound as `ServerFactoryInterface`) builds a new Glide `Server` on every call. It
+takes the cache disk in its constructor, so an unusable disk fails when the controller is built.
+`src/Factories/FluentUrlBuilderFactory.php` gives a new `FluentUrlBuilder` on every call, because that builder keeps the
+path and parameters it is given. It has no cache disk, so `glide_url()` never needs one. A server other than the
+default caches under `<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root.
 
 Request flow for `GET /{base_url}/{path}`:
 
@@ -76,36 +74,37 @@ Request flow for `GET /{base_url}/{path}`:
    `config('glideinabox.imageController')`, defaulting to `GlideImageController`. Users extend that controller rather
    than replace it.
 2. `GlideImageController::image()` prefixes the path with `base_url` and removes the `server` query parameter, which
-   `glide_url()` adds after signing. It asks its `ServerResolverInterface` for the requested server: a missing or
-   empty `server` means the default. An unknown or non-string `server` goes straight to the file-not-found callback
-   or `abort(404)`, before the signature is checked, so a signed install gives 404, not 403. It then calls that
-   server's `signatureValidation()->validate()`, with the path given a leading slash, because that is the path the
-   `UrlBuilder` signed. On failure it calls the controller's signature-failed callback if
-   set, otherwise `abort(403)`. `image()` ignores what `validate()` returns, so a callback that returns, rather than
-   throwing or aborting, lets the request carry on and the image is served. The callback is documented as returning
-   `Closure|bool`; a callback that returns nothing throws `TypeError` once signing is on.
-   Query keys that PHP parsed as integers are dropped before validation.
-3. It asks the `ImageServer` for the Glide `Server` outside the `try`, so a server that cannot be built, for example
-   on a default disk without `getDriver()`, is an error and not a 404. It then calls `Server::getImageResponse()`.
+   `glide_url()` adds after signing. It asks `ServerDefinitions` for the requested server: a missing or empty `server`
+   means the default. An unknown or non-string `server` goes straight to the file-not-found callback or `abort(404)`,
+   before the signature is checked, so a signed install gives 404, not 403. It then calls
+   `GlideSignatureValidationService::validate()` with that server's signature, and with the path given a leading
+   slash, because that is the path the `UrlBuilder` signed. On failure it calls the controller's signature-failed
+   callback if set, otherwise `abort(403)`. `image()` ignores what `validate()` returns, so a callback that returns,
+   rather than throwing or aborting, lets the request carry on and the image is served. The callback is documented as
+   returning `Closure|bool`; a callback that returns nothing throws `TypeError` once signing is on. Query keys that
+   PHP parsed as integers are dropped before validation.
+3. It asks the `ServerFactoryInterface` for the Glide `Server` outside the `try`, so a server that cannot be built, for
+   example with an unknown `driver`, is an error and not a 404. It then calls `Server::getImageResponse()`.
    Any exception from that call (missing file, Flysystem metadata error, anything else) goes to the file-not-found
    callback if set, otherwise `abort(404)`.
 4. The `Server` is built with `src/Response/ResponseFactory.php`, the package's own Symfony `StreamedResponse` factory
    (it replaced `league/glide-symfony` in 1.0.0). It sets one-year public cache headers and handles `304 Not Modified`.
 
 Signing is off by default (`signature_key => null`), and each server has its own key.
-`SignatureFactoryInterface::forServer()` returns the one `SignatureInterface` a server uses both to sign URLs and to
-validate requests, so the two cannot disagree. `src/Signatures/SignatureFactory.php`, the bound implementation, gives
-`AlwaysValidSignature` for a `null` key (it adds no `s` parameter and accepts every request) and Glide's `Signature`
-for any other key. An app changes signing for every server by binding its own factory.
+`SignatureFactoryInterface::forServer()` gives the `SignatureInterface` for a server. `FluentUrlBuilderFactory` calls
+it to sign URLs and the controller calls it to validate requests, so the two use one algorithm and one key.
+`src/Signatures/SignatureFactory.php`, the bound implementation, gives `AlwaysValidSignature` for a `null` key (it
+adds no `s` parameter and accepts every request) and Glide's `Signature` for any other key. An app changes signing for
+every server by binding its own factory.
 
 Storage: each server's source filesystem is a local Flysystem adapter rooted at its `source` (default
 `public_path('storage')`). The cache uses the app's default Laravel disk driver with `cache_path_prefix`. Watermarks
 accept either a path or a `FilesystemAdapter` instance.
 
-`glide_url()` in `src/helpers.php` returns `resolve($server)->fluentUrlBuilder()` with the path set. `ImageServer`
-sets the builder's two closures. The path closure strips a leading `/storage/` and normalises backslashes, so paths
-from `Storage::url()` work directly. The URL closure makes the URL absolute and, for a server other than the default,
-appends `server=<key>` after the builder has signed.
+`glide_url()` in `src/helpers.php` returns `FluentUrlBuilderFactory::fromServerKey($server)` with the path set. The
+factory sets the builder's two closures. The path closure strips a leading `/storage/` and normalises backslashes, so
+paths from `Storage::url()` work directly. The URL closure makes the URL absolute and, for a server other than the
+default, appends `server=<key>` after the builder has signed.
 
 ## Testing notes
 

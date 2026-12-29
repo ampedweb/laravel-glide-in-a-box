@@ -9,13 +9,11 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use AmpedWeb\GlideInABox\Support\GlideConfig;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Foundation\Application;
-use AmpedWeb\GlideInABox\Services\ServerResolver;
 use AmpedWeb\GlideInABox\Factories\ServerFactory;
 use AmpedWeb\GlideInABox\Response\ResponseFactory;
 use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 use AmpedWeb\GlideInABox\Signatures\SignatureFactory;
 use AmpedWeb\GlideInABox\Factories\FluentUrlBuilderFactory;
-use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
 use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
 
@@ -54,7 +52,8 @@ class PackageServiceProvider extends ServiceProvider
             return ServerDefinitions::fromConfig((array) config('glideinabox'));
         });
 
-        $this->app->singleton(ServerFactoryInterface::class, function (Application $app) {
+        // singletonIf and bindIf: these two are what an app replaces, and it can register its own before this.
+        $this->app->singletonIf(ServerFactoryInterface::class, function (Application $app) {
             return new ServerFactory(
                 $app->make(ResponseFactory::class, ['request' => app('request')]),
                 $this->cacheFilesystem($app->make(Filesystem::class)),
@@ -71,18 +70,7 @@ class PackageServiceProvider extends ServiceProvider
             );
         });
 
-        // bindIf and singletonIf: these two are what an app replaces, and it can register its own before this.
         $this->app->bindIf(SignatureFactoryInterface::class, SignatureFactory::class);
-
-        $this->app->singletonIf(ServerResolverInterface::class, function (Application $app) {
-            return new ServerResolver(
-                $app->make(ServerDefinitions::class),
-                $app->make(SignatureFactoryInterface::class),
-                $app->make(ResponseFactory::class, ['request' => app('request')]),
-                fn(): mixed => $this->cacheFilesystem($app->make(Filesystem::class)),
-                GlideConfig::baseUrl()
-            );
-        });
     }
 
     /**

@@ -198,20 +198,22 @@ itself never calls `deleteCache()`.
 Extension
 ============
 
-One server's objects
+Building a server's objects yourself
 --------
 
-`AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface` gives everything that belongs to one server. The package
-binds no Glide class of its own:
+The package binds no Glide class of its own. Build what you need for one server from its factories:
 
 ```php
-$server = app(ServerResolverInterface::class)->resolve('avatars');   // no argument gives the default server
+// No argument, or null, gives the default server.
+$definition = app(ServerDefinitions::class)->fromServerKey('avatars');
 
-$server->glide();                // League\Glide\Server
-$server->signatureValidation();  // checks a request's signature
-$server->urlBuilder();           // League\Glide\Urls\UrlBuilder
-$server->fluentUrlBuilder();     // what glide_url() returns, a new one on each call
+app(ServerFactoryInterface::class)->fromServerDefinition($definition);  // League\Glide\Server
+app(FluentUrlBuilderFactory::class)->fromServerKey('avatars');          // what glide_url() returns
+app(SignatureFactoryInterface::class)->forServer($definition);          // signs URLs and checks requests
 ```
+
+To change how Glide servers are built, bind your own `AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface` in a
+service provider.
 
 Your own signature
 --------
@@ -253,8 +255,8 @@ AmpedWeb\GlideInABox\Controller\GlideImageController;
 
 and name it in the config: `'imageController' => YourImageController::class`.
 
-* The controller's constructor takes `ServerResolverInterface`. If your controller has its own constructor, pass
-  the resolver to `parent::__construct()`.
+* The controller's constructor takes `ServerDefinitions`, `ServerFactoryInterface` and `SignatureFactoryInterface`.
+  If your controller has its own constructor, pass all three to `parent::__construct()`.
 * If your controller overrides `image()`, call `parent::image()` to keep multiple-server selection.
 
 Upgrading from 2.x
@@ -273,14 +275,14 @@ Upgrading from 2.x
    site root; images larger than 2000 by 2000 pixels are refused, where there was no limit; and the presets `small`
    and `medium` exist. Publish the config to change any of these, and set `base_url` to keep your old URLs.
 5. If your controller extends `GlideImageController` and has its own constructor, change it to take
-   `ServerResolverInterface` and pass it to the parent. The `$server` and `$signatureValidation` properties are gone:
-   use `$this->servers->resolve()`.
+   `ServerDefinitions`, `ServerFactoryInterface` and `SignatureFactoryInterface`, and pass them to the parent. The
+   `$server` and `$signatureValidation` properties are gone: build what you need from those three.
 6. Search your app for code that takes `League\Glide\Server`, `League\Glide\Signatures\Signature`,
    `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` or `AmpedWeb\GlideUrl\FluentUrlBuilder` from
    the container. The package no longer binds them. The first three now throw `BindingResolutionException`. The
    last two do not throw: Laravel builds one with no base URL and no signature, so its URLs are wrong. Use
-   `ServerResolverInterface` in each case, and replace a `Signature` you bound yourself with a
-   `SignatureFactoryInterface`.
+   `ServerFactoryInterface` for a `Server`, `glide_url()` or `FluentUrlBuilderFactory` for a URL builder, and
+   `SignatureFactoryInterface` for a signature, including one you bound yourself.
 
 Running Tests:
 --------  

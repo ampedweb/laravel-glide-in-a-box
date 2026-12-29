@@ -4,9 +4,10 @@
 namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 
-use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
+use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
 use AmpedWeb\GlideInABox\Providers\PackageServiceProvider;
+use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 use AmpedWeb\GlideInABox\Tests\Doubles\ServerNameSignatureFactory;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use Illuminate\Contracts\Filesystem\Filesystem as FilesystemContract;
@@ -26,7 +27,7 @@ class PackageServiceProviderTest extends TestCase
         Config::set('glideinabox.servers.0.watermarks', $watermarkPath);
         Config::set('glideinabox.servers.0.watermarks_path_prefix', $watermarkPathPrefix);
 
-        $server = app(ServerResolverInterface::class)->resolve()->glide();
+        $server = app(ServerFactoryInterface::class)->fromServerDefinition(app(ServerDefinitions::class)->default());
 
 
         // This is completely sketchy.  Server::getApi() returns an
@@ -64,16 +65,16 @@ class PackageServiceProviderTest extends TestCase
     /**
      * An app that registers this provider by hand, after its own, must not lose what it bound.
      */
-    public function test_the_apps_own_signature_factory_and_resolver_survive_the_provider_registering_after_them(): void
+    public function test_the_apps_own_signature_and_server_factories_survive_the_provider_registering_after_them(): void
     {
-        $resolver = $this->createStub(ServerResolverInterface::class);
+        $serverFactory = $this->createStub(ServerFactoryInterface::class);
         app()->bind(SignatureFactoryInterface::class, ServerNameSignatureFactory::class);
-        app()->instance(ServerResolverInterface::class, $resolver);
+        app()->instance(ServerFactoryInterface::class, $serverFactory);
 
         (new PackageServiceProvider(app()))->register();
 
         self::assertInstanceOf(ServerNameSignatureFactory::class, app(SignatureFactoryInterface::class));
-        self::assertSame($resolver, app(ServerResolverInterface::class));
+        self::assertSame($serverFactory, app(ServerFactoryInterface::class));
     }
 
     public function test_a_default_disk_without_get_driver_throws_a_logic_exception(): void
@@ -82,6 +83,6 @@ class PackageServiceProviderTest extends TestCase
 
         $this->expectException(LogicException::class);
 
-        app(ServerResolverInterface::class)->resolve()->glide();
+        app(ServerFactoryInterface::class);
     }
 }

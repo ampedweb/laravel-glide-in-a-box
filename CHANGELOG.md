@@ -20,9 +20,11 @@ Types of changes
 * Multiple image servers: a `servers` list in `config/glideinabox.php`, each entry keyed by `server_key` with
   exactly one `is_default`. `glide_url($path, $serverKey)` builds a URL for a named server, and requests pick their
   server with a `server` query parameter, which is not part of the signature.
-* `ServerResolverInterface::resolve($serverKey)`, bound in the container. It gives one `ImageServer` per server,
-  built once: the Glide `Server`, the signature validation service, the `UrlBuilder`, and a new `FluentUrlBuilder`
-  on each call. With no key it gives the default server.
+* `ServerFactoryInterface`, bound in the container to `AmpedWeb\GlideInABox\Factories\ServerFactory`. It builds the
+  Glide `Server` for one `ServerDefinition`. Bind your own implementation to change how every server is built.
+* `FluentUrlBuilderFactory::fromServerKey($serverKey)`, which gives a new `FluentUrlBuilder` for one server, and
+  `ServerDefinitions::fromServerKey($serverKey)`, which gives its settings. With no key, or an empty one, both use
+  the default server.
 * `SignatureFactoryInterface`, bound in the container to `AmpedWeb\GlideInABox\Signatures\SignatureFactory`. It
   builds the one signature a server uses both to sign URLs and to validate requests. Bind your own implementation to
   replace Glide's signature on every server.
@@ -42,14 +44,14 @@ Types of changes
   is `2000 * 2000`, where there was no limit, and the presets `small` and `medium` exist. A published config with no
   `base_url` gets `img`; set `'base_url' => ''` to keep the root. An app that caches config or routes must rebuild
   both after upgrading, because a config cache built on 2.x holds none of the merged settings.
-* BREAKING - `GlideImageController::__construct()` now takes `ServerResolverInterface`, in place of `Server` and
-  `GlideSignatureValidationService`, and the `$server` and `$signatureValidation` properties are removed. A
-  controller subclass with its own constructor must pass the resolver to `parent::__construct()`; a subclass
-  without one needs no change. The controller now serves every server, the default included, through the resolver,
-  so a custom `SignatureFactoryInterface` applies to all of them.
-* `glide_url()` builds the URL for every server, the default included, through `ServerResolverInterface`. It no
+* BREAKING - `GlideImageController::__construct()` now takes `ServerDefinitions`, `ServerFactoryInterface` and
+  `SignatureFactoryInterface`, in place of `Server` and `GlideSignatureValidationService`, and the `$server` and
+  `$signatureValidation` properties are removed. A controller subclass with its own constructor must pass all three
+  to `parent::__construct()`; a subclass without one needs no change. The controller serves every server, the
+  default included, through these factories, so a custom `SignatureFactoryInterface` applies to all of them.
+* `glide_url()` builds the URL for every server, the default included, through `FluentUrlBuilderFactory`. It no
   longer resolves `FluentUrlBuilder` from the container, so an app that rebound `FluentUrlBuilder` or `UrlBuilder`
-  to change the URLs must bind a `SignatureFactoryInterface` or its own `ServerResolverInterface` instead.
+  to change the URLs must bind a `SignatureFactoryInterface` or its own `FluentUrlBuilderFactory` instead.
 * A request whose `server` query parameter names no configured server now returns 404 (or calls the file-not-found
   callback). Before, Glide ignored the parameter: the image was served with signing off, and the request got 403
   with signing on, because the parameter was part of the signature.
@@ -57,8 +59,9 @@ Types of changes
   Before, it got 403.
 * Glide's `base_url` now comes from the same value as the route prefix.
 * The server settings are read once, the first time a server is resolved, together with the `base_url` that Glide
-  strips and that generated URLs start with. Changing them afterwards has no effect until both
-  `ServerResolverInterface::class` and `ServerDefinitions::class` are forgotten from the container.
+  strips and that generated URLs start with. Changing them afterwards has no effect until
+  `ServerDefinitions::class`, `ServerFactoryInterface::class` and `FluentUrlBuilderFactory::class` are forgotten from
+  the container.
 * An invalid `source` or `watermarks` value now throws `InvalidArgumentException` when `glide_url()` is called, not
   only when an image is requested.
 * An array `cache_path_prefix` now throws `InvalidArgumentException` naming its config path, in place of a
@@ -81,9 +84,9 @@ Types of changes
 ### Removed
 * BREAKING - The container bindings for `League\Glide\Server`, `League\Glide\Signatures\Signature`,
   `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` and `AmpedWeb\GlideUrl\FluentUrlBuilder`. Each
-  described the default server only. Use `app(ServerResolverInterface::class)->resolve($serverKey)` and its
-  `glide()`, `signatureValidation()`, `urlBuilder()` and `fluentUrlBuilder()` methods, and replace a rebound
-  `Signature` with your own `SignatureFactoryInterface`.
+  described the default server only. Use `ServerFactoryInterface` for a `Server` and `glide_url()` or
+  `FluentUrlBuilderFactory` for a URL builder, and replace a rebound `Signature` with your own
+  `SignatureFactoryInterface`.
   * Resolving `Server`, `Signature` or `GlideSignatureValidationService` from the container now throws
     `BindingResolutionException`.
   * Resolving `UrlBuilder` or `FluentUrlBuilder` does not throw: Laravel builds one with no base URL and no

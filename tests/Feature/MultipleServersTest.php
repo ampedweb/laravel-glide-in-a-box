@@ -4,7 +4,6 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 use AmpedWeb\GlideInABox\Controller\GlideImageController;
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
-use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
 use AmpedWeb\GlideInABox\Tests\Concerns\ConfiguresTwoServers;
 use AmpedWeb\GlideInABox\Tests\Doubles\ServerNameSignatureFactory;
@@ -17,7 +16,6 @@ use League\Glide\Urls\UrlBuilderFactory;
 use LogicException;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class MultipleServersTest extends ImageTestCase
@@ -75,7 +73,7 @@ class MultipleServersTest extends ImageTestCase
     }
 
     /**
-     * Before every server went through the resolver, an app's own signature reached the default server only by
+     * Before every server's signature came from the factory, an app's own signature reached the default server only by
      * rebinding Signature, and never reached the others.
      */
     public function test_a_custom_signature_factory_governs_requests_to_every_server(): void
