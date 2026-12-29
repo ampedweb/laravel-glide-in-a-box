@@ -26,8 +26,9 @@ The checks are PHPUnit and PHPStan. With an empty result cache PHPStan needs mor
 `--memory-limit`. It runs at level 10, the maximum, from `phpstan.neon` (the same file as in
 `ampedweb/glide-url-helper`), with no baseline and no `ignoreErrors`. Use an inline
 `@phpstan-ignore <identifier> (reason)` only in a test that deliberately breaks a declared type to prove it is
-enforced, never in `src`. `.github/workflows/tests.yml` runs both checks on PHP 8.4 and 8.5, for every push and pull
-request to `dev` and `main`.
+enforced, never in `src`. `.github/workflows/tests.yml` runs both checks on PHP 8.4 and 8.5, each with Laravel
+12 and 13, for every push and pull request to `dev` and `main`. `composer.lock` holds Laravel 13, so to run the checks
+on Laravel 12, use the workflow's `composer require` command in a scratch copy: it changes `composer.json` and the lock.
 
 `phpcs`, `phpmd` and `pdepend` are in `require-dev` but have no config files in the repo. The only recorded
 invocations are commented out in `Jenkinsfile` (for example `vendor/bin/phpcs --standard=PSR2 --extensions=php src`).
