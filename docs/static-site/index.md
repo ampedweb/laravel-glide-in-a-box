@@ -19,14 +19,17 @@ Out of the box solution for Glide PHP for Laravel
 
 ## Requirements
 
-* PHP >= 7.3 with the following extensions:
-    * Exif
-    * GD  **or** ImageMagick
-* [league/glide-laravel](https://packagist.org/packages/league/glide-laravel): "^1.0",
+* PHP >= 8.4 with the following extensions:
+    * Fileinfo
+    * Mbstring
+    * GD **or** Imagick
+    * Exif (optional), to rotate images by their Exif orientation
+* [league/glide](https://packagist.org/packages/league/glide) ^4.2, which Composer installs for you
 
 ## Features
 
-* Automatically signed urls when using the [`glide_url()`](/glide-url-helper) helper  function.
+* Signed URLs from the [`glide_url()`]({{ '/glide-url-helper' | relative_url }}) helper function.
+  Signing is off by default: set a `signature_key` to turn it on, as [Signing]({{ '/configuration' | relative_url }}#signing) describes.
 * A fluent interface for all glide image api see here: [https://glide.thephpleague.com/1.0/api/quick-reference/](https://glide.thephpleague.com/1.0/api/quick-reference/)
 
 ## Getting Started

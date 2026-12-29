@@ -15,15 +15,18 @@ If you would like to use JUST the Fluent URL Builder in your project you can fin
 Requirements
 ------------  
 
-* PHP >= 7.3 with the following extensions:
-  * Exif
-  * GD  **or** ImageMagick
-* league/glide-laravel": "^1.6",
+* PHP >= 8.4 with the following extensions:
+  * Fileinfo
+  * Mbstring
+  * GD **or** Imagick
+  * Exif (optional), to rotate images by their Exif orientation
+* [league/glide](https://packagist.org/packages/league/glide) ^4.2, which Composer installs for you
 
 Features
 --------  
 
-* Automatically signed urls when using the `glide_url()` helper  function.
+* Signed URLs from the `glide_url()` helper function. Signing is off by default: set a `signature_key` to turn it on, as
+  [Signing](#signing) describes.
 * A fluent interface for all glide image api see here: [https://glide.thephpleague.com](https://glide.thephpleague.com/1.0/api/quick-reference/)
 
 
