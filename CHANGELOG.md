@@ -29,7 +29,7 @@ Types of changes
   builds the one signature a server uses both to sign URLs and to validate requests. Bind your own implementation to
   replace Glide's signature on every server.
 * A `LICENSE` file. Installs no longer include the tests, docs and development files.
-* `GlideConfig::signatureKeyValue()`, which reads a `signature_key` and refuses an empty one, and
+* `GlideConfig::signatureKeyValue()`, which reads a `signature_key` and refuses an empty one and the published one, and
   `ServerDefinition::settingNames()`, the names a server entry can hold.
 
 ### Changed
@@ -42,8 +42,8 @@ Types of changes
   `'server_key' => 'default'` and `'is_default' => true`. URLs and cached images of that server are unchanged. An entry
   can hold only those settings: any other name, such as a misspelt one, throws too. A `base_url` there is ignored.
 * BREAKING - Any other name at the top level of `config/glideinabox.php` than `base_url`, `imageController` and `servers`
-  now throws `InvalidArgumentException` naming it. Before, it was ignored, so `server` in place of `servers` left images
-  unsigned with no error. Delete such a name: moving it into a `servers` entry throws as well.
+  now throws `InvalidArgumentException` naming it. Before, it was ignored. Delete such a
+  name: moving it into a `servers` entry throws as well.
 * BREAKING - The package's own config file is now merged under the app's. An app that has not published the config
   gets the shipped settings: images are served under `/img`, where the site root was used before, `max_image_size`
   is `2000 * 2000`, where there was no limit, and the presets `small` and `medium` exist. A published config with no

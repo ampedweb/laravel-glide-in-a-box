@@ -44,6 +44,12 @@ preset's own value:
 glide_url('cat.jpg')->preset('small')->width(300)->url();
 ```
 
+The second argument does the same with Glide's own parameter names:
+
+```php
+glide_url('cat.jpg')->preset('small', ['w' => 300])->url();
+```
+
 Give several names to combine presets. Where two set the same parameter, the later one wins:
 
 ```php

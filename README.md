@@ -251,17 +251,18 @@ The docs have a complete example of each:
 Upgrading from 1.x
 ============
 
-Follow the steps under "Upgrading from 2.x" and these as well. Read the first two before you start, because getting them wrong
-gives no error.
+Do these steps, then those under "Upgrading from 2.x". The config and route caches are rebuilt once, at the very end. Read step 1
+before you start, because getting it wrong gives no error.
 
 1. **Keep signing on.** The 1.x config came with signing on, and the shipped config now has it off. Edit your published
    `config/glideinabox.php`. Do not replace it with the new file, for example with `vendor:publish --force`: your
    `signature_key` would go, and with it the check on every image request.
 2. **Replace the key if it is the one that came with the package**, which starts with `9e83e05b`. It is public. The package
-   now refuses it, so images stop until you do.
+   now refuses it, so images stop until you do. If you read the new key with `env()`, set the variable on every machine
+   before you deploy. Where it is missing, signing is off and nothing throws.
 3. Your app needs PHP 8.4 or later.
-4. In presets, `defaults` and stored URLs, change the format `jpeg` to `jpg`. An unknown format is now a 404, where 1.x
-   gave a JPEG.
+4. In presets, `defaults` and calls to `custom()`, change the format `jpeg` to `jpg`. An unknown format is now a 404, where
+   1.x gave a JPEG. Create stored URLs that hold `fm=jpeg` again with `glide_url()`. Editing one breaks its signature.
 5. Rename the builder's constants. The classes in `AmpedWeb\GlideUrl\Interfaces` are now enums in `AmpedWeb\GlideUrl\Enums`,
    so `Interfaces\Fit::CROP` becomes `Enums\Fit::Crop`. The `$MARKPOS_*` and `$ORIENTATION_*` properties are now `Position`
    and `Rotate` cases.
@@ -292,15 +293,19 @@ Upgrading from 2.x
    `'is_default' => true`, and move every setting except `base_url` and `imageController` into that entry. Until you
    do, the first image request or `glide_url()` call throws `InvalidArgumentException` naming the setting to move. A
    name the package does not know throws too, wherever it is: delete it. The URLs and cached images of that server do
-   not change.
+   not change, unless your config has no `base_url`. Then add `'base_url' => ''`, or the images move to `/img` and nothing
+   throws.
 4. Check each `signature_key`:
    * An empty string now throws. Use `null` to turn signing off, or set a real key.
    * The key that starts with `9e83e05b` now throws. The package's own config held it up to 1.0.0, and the 2.0.0 docs
      showed it as an example, so anyone can sign URLs with it. Create a new one, as Signing under Configuration shows.
      URLs signed with the old key stop working, including those stored in a database, an email or a cached page.
+   * If you read the key with `env()`, a machine without that variable has signing off, and nothing throws. After you
+     deploy, open an image URL with no `s` parameter: it must give a 403.
 5. Search your app for `config('glideinabox.` followed by a server setting, such as
    `config('glideinabox.signature_key')`. **It now gives `null`, and nothing throws.** Read
-   `app(ServerDefinitions::class)->fromServerKey()->signatureKey` instead, or take the value from where your config gets it.
+   `app(\AmpedWeb\GlideInABox\Support\ServerDefinitions::class)->fromServerKey()->signatureKey` instead, or take the
+   value from where your config gets it.
 6. If you never published the config, you now get the shipped settings. Images are served under `/img`, not the
    site root. An image of more than 4,000,000 pixels (2000 by 2000) is scaled down to that size, where there was no
    limit. The presets `small` and `medium` exist. Publish the config to change any of these. To keep your old URLs, set
