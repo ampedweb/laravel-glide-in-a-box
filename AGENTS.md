@@ -128,6 +128,9 @@ default, appends `server=<key>` after the builder has signed.
   real image. `tests/Concerns/ConfiguresTwoServers.php` adds a default server `main` and a second server
   `otherserver` with its own source. `tests/Doubles/ServerNameSignatureFactory.php` is an app's own signature
   factory, unlike Glide's, for tests that must tell which signature was used.
+- `tests/Feature/DocumentationExamplesTest.php` runs every `glide_url()` example and checks every enum case in the `php`
+  fences of `README.md` and `docs/static-site/`. An example gets only the `use` lines above it on its page, and a new
+  example is picked up with no change to the test. Config, signature and controller examples are not run.
 - Use PHPUnit's own test doubles (`createMock()`, `createStub()`), not Mockery: they are typed as the mocked class,
   so PHPStan accepts them without an extension.
 - Because signing is off by default, a test that expects a 403 must set `glideinabox.servers.0.signature_key` first
