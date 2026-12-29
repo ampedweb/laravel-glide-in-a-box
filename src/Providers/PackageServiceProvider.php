@@ -2,19 +2,21 @@
 
 namespace AmpedWeb\GlideInABox\Providers;
 
-use AmpedWeb\GlideInABox\Support\GlideConfig;
-use Illuminate\Filesystem\FilesystemAdapter;
-use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Contracts\Foundation\Application;
-use AmpedWeb\GlideInABox\Response\ResponseFactory;
+use LogicException;
 use Illuminate\Support\ServiceProvider;
 use League\Flysystem\FilesystemOperator;
-use LogicException;
+use Illuminate\Filesystem\FilesystemAdapter;
+use AmpedWeb\GlideInABox\Support\GlideConfig;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Contracts\Foundation\Application;
 use AmpedWeb\GlideInABox\Services\ServerResolver;
+use AmpedWeb\GlideInABox\Response\ResponseFactory;
+use AmpedWeb\GlideInABox\Factories\ServerFactory;
+use AmpedWeb\GlideInABox\Support\ServerDefinitions;
+use AmpedWeb\GlideInABox\Signatures\SignatureFactory;
 use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
-use AmpedWeb\GlideInABox\Signatures\SignatureFactory;
-use AmpedWeb\GlideInABox\Support\ServerDefinitions;
+use AmpedWeb\GlideInABox\Interfaces\GlideServerFactoryInterface;
 
 class PackageServiceProvider extends ServiceProvider
 {
@@ -51,6 +53,14 @@ class PackageServiceProvider extends ServiceProvider
             return ServerDefinitions::fromConfig((array) config('glideinabox'));
         });
 
+        $this->app->singleton(GlideServerFactoryInterface::class, function (Application $app) {
+            return new ServerFactory(
+                $app->make(ResponseFactory::class, ['request' => app('request')]),
+                $this->cacheFilesystem($app->make(Filesystem::class)),
+                GlideConfig::baseUrl(),
+            );
+        });
+
         // bindIf and singletonIf: these two are what an app replaces, and it can register its own before this.
         $this->app->bindIf(SignatureFactoryInterface::class, SignatureFactory::class);
 
@@ -59,7 +69,7 @@ class PackageServiceProvider extends ServiceProvider
                 $app->make(ServerDefinitions::class),
                 $app->make(SignatureFactoryInterface::class),
                 $app->make(ResponseFactory::class, ['request' => app('request')]),
-                fn (): mixed => $this->cacheFilesystem($app->make(Filesystem::class)),
+                fn(): mixed => $this->cacheFilesystem($app->make(Filesystem::class)),
                 GlideConfig::baseUrl()
             );
         });
