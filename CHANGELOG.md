@@ -95,6 +95,7 @@ Types of changes
 ### Fixed
 * A signed URL with an empty or space-padded value, such as `custom(['w' => ''])`, is now served. Laravel's middleware
   changes such values before the signature is checked, so it got 403. The check now uses the values as they were sent.
+* With an empty `base_url`, `/` now goes to the app's own home page. Before, the image route took it and gave a 500 error.
 * `base_url` can have slashes around it. Before, `/img` gave `//img/...` URLs, and `img/` gave 403 when signing was on.
 * `glide_url()` accepts the absolute URLs that `Storage::disk('public')->url()` gives.
 * An image request no longer creates a missing `source` or `watermarks` folder. A `public/storage` made that way stopped
