@@ -12,9 +12,12 @@ use League\Flysystem\FilesystemAdapter;
  */
 final class GlideConfig
 {
+    /**
+     * Without the slashes around it: each place that uses it adds the ones it needs.
+     */
     public static function baseUrl(): string
     {
-        return self::nullableString('glideinabox.base_url', config('glideinabox.base_url')) ?? '';
+        return trim(self::nullableString('glideinabox.base_url', config('glideinabox.base_url')) ?? '', '/');
     }
 
     /**
