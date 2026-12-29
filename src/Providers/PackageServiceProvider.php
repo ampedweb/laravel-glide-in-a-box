@@ -3,10 +3,12 @@
 namespace AmpedWeb\GlideInABox\Providers;
 
 use AmpedWeb\GlideInABox\Support\GlideConfig;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Foundation\Application;
 use AmpedWeb\GlideInABox\Response\ResponseFactory;
 use Illuminate\Support\ServiceProvider;
+use League\Flysystem\FilesystemOperator;
 use LogicException;
 use AmpedWeb\GlideInABox\Services\ServerResolver;
 use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
@@ -67,9 +69,9 @@ class PackageServiceProvider extends ServiceProvider
      * The disk contract has no getDriver(); checking for the method rather than a class keeps custom disks
      * registered with Storage::extend() working.
      */
-    private function cacheFilesystem(Filesystem $disk): mixed
+    private function cacheFilesystem(Filesystem $disk): FilesystemOperator
     {
-        if (!method_exists($disk, 'getDriver')) {
+        if (! $disk instanceof FilesystemAdapter) {
             throw new LogicException(
                 'The default filesystem disk must provide getDriver() to be used as the Glide cache.'
             );
