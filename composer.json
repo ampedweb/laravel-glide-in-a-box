@@ -4,6 +4,7 @@
     "type": "library",
     "require": {
         "ampedweb/glide-url-helper": "^4.0",
+        "illuminate/support": "^12.0 || ^13.0",
         "league/glide": "^4.2",
         "php": ">=8.4"
     },
