@@ -32,7 +32,7 @@ readonly class ServerFactory implements ServerFactoryInterface
     {
         $serverConfig = [
                 'response' => ($this->responseFactory)(),
-                'source' => new Filesystem(self::existingFolder($definition->source)),
+                'source' => new Filesystem(self::folderToRead($definition->source)),
                 'cache' => $this->cacheDriver,
                 'cache_path_prefix' => $definition->cachePathPrefix(),
                 'base_url' => $this->baseUrl,
@@ -42,7 +42,7 @@ readonly class ServerFactory implements ServerFactoryInterface
             $serverConfig['watermarks'] = new Filesystem(
                 $definition->watermarks instanceof FilesystemAdapter
                     ? $definition->watermarks
-                    : self::existingFolder($definition->watermarks)
+                    : self::folderToRead($definition->watermarks)
             );
             $serverConfig['watermarks_path_prefix'] = $definition->watermarksPathPrefix;
         }
@@ -54,7 +54,7 @@ readonly class ServerFactory implements ServerFactoryInterface
      * Flysystem creates a missing root by default. These folders are only read, and creating public/storage would stop
      * storage:link from making the link.
      */
-    private static function existingFolder(string $path): LocalFilesystemAdapter
+    private static function folderToRead(string $path): LocalFilesystemAdapter
     {
         return new LocalFilesystemAdapter($path, lazyRootCreation: true);
     }
