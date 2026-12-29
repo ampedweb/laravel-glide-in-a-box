@@ -40,6 +40,7 @@
         "pdepend/pdepend": "^3.1",
         "squizlabs/php_codesniffer": "^4.0",
         "phpmd/phpmd": "^3.0",
-        "phpstan/phpstan": "^2"
+        "phpstan/phpstan": "^2",
+        "ext-gd": "*"
     }
 }
