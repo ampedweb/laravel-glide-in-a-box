@@ -4,7 +4,6 @@
 namespace AmpedWeb\GlideInABox\Services;
 
 
-use Illuminate\Http\Request;
 use League\Glide\Signatures\SignatureInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureValidationServiceInterface;
 use Closure;
@@ -15,8 +14,6 @@ class GlideSignatureValidationService implements SignatureValidationServiceInter
 
     protected SignatureInterface $signature;
 
-    protected Request $request;
-
     public function __construct(SignatureInterface $signature)
     {
         $this->signature = $signature;
@@ -24,8 +21,11 @@ class GlideSignatureValidationService implements SignatureValidationServiceInter
 
 
     /**
-     * @param array<string, mixed> $params
+     * @param string                                             $path
+     * @param array<string, mixed>                               $params
      * @param (Closure(SignatureException): (Closure|bool))|null $callback
+     *
+     * @return Closure|bool
      */
     public function validate(string $path, array $params = [], ?Closure $callback = null): Closure | bool
     {
