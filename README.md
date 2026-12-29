@@ -18,7 +18,7 @@ Requirements
 * PHP >= 8.4 with the following extensions:
   * Fileinfo
   * Mbstring
-  * GD **or** Imagick
+  * GD **or** Imagick. GD is the default: to use Imagick, set `'driver' => 'imagick'` on each server
   * Exif (optional), to rotate images by their Exif orientation
 * [league/glide](https://packagist.org/packages/league/glide) ^4.2, which Composer installs for you
 

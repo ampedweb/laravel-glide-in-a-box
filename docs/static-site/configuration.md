@@ -51,6 +51,7 @@ server above, under `/img`.
   prefix unless the app serves nothing else.
 * Every other setting belongs to a server. A server setting placed outside the `servers` list throws
   `InvalidArgumentException` naming it, because it would otherwise reach no server.
+* `driver` is the image library a server uses. The default is `gd`; set `'driver' => 'imagick'` to use Imagick.
 
 ### Signing
 
