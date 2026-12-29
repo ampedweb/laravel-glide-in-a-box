@@ -57,9 +57,6 @@ class PackageServiceProviderTest extends TestCase
         /** @var Filesystem $watermarksFlysystem */
         $watermarksFlysystem = $watermarkManipulator->getWatermarks();
         $this->assertInstanceOf(Filesystem::class, $watermarksFlysystem);
-
-        /* Clean up created directory.  Yes, really. */
-        rmdir(__DIR__ . '/../../foo');
     }
 
     /**

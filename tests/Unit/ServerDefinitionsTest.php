@@ -214,6 +214,8 @@ class ServerDefinitionsTest extends TestCase
                 'glideinabox.servers.0.server_key',
             ],
             'server_key is empty' => [[['server_key' => '', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
+            // Glide reads a cache prefix of '0' as none, so this server could share the default server's images.
+            'server_key is 0' => [[['server_key' => '0', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
             'duplicate server_key' => [
                 [['server_key' => 'a', 'is_default' => true], ['server_key' => 'a']],
                 'glideinabox.servers.1.server_key',
@@ -225,6 +227,51 @@ class ServerDefinitionsTest extends TestCase
             ],
             'an empty list' => [[], 'glideinabox.servers'],
         ];
+    }
+
+    public function test_a_server_key_of_digits_other_than_a_lone_zero_is_accepted(): void
+    {
+        $definitions = ServerDefinitions::fromConfig([
+            'servers' => [['server_key' => '10', 'is_default' => true], ['server_key' => '00']],
+        ]);
+
+        self::assertSame('10', $definitions->default()->key->value);
+        self::assertSame('00', $definitions->fromServerKey('00')->key->value);
+    }
+
+    /**
+     * A misspelt signature_key was ignored, which left signing off with nothing to show for it.
+     */
+    #[DataProvider('unknownSettings')]
+    public function test_an_unknown_setting_in_a_server_entry_throws_naming_it(int|string $setting, string $path): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Config value ' . $path . ' is not a server setting');
+
+        ServerDefinitions::fromConfig([
+            'servers' => [['server_key' => 'main', 'is_default' => true, $setting => 'secret']],
+        ]);
+    }
+
+    /**
+     * @return array<string, array{int|string, string}>
+     */
+    public static function unknownSettings(): array
+    {
+        return [
+            'a misspelt setting' => ['signature_keys', 'glideinabox.servers.0.signature_keys'],
+            'a Glide option the package does not pass on' => ['temp_dir', 'glideinabox.servers.0.temp_dir'],
+            'a value without a name' => [0, 'glideinabox.servers.0.0'],
+        ];
+    }
+
+    public function test_a_server_entry_can_hold_every_server_setting_and_a_base_url(): void
+    {
+        $settings = array_fill_keys(ServerDefinition::settingNames(), null);
+
+        $server = self::onlyServer(['base_url' => 'ignored'] + $settings);
+
+        self::assertSame('main', $server->key->value);
     }
 
     /**

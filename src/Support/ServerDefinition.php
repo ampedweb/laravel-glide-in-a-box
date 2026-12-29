@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AmpedWeb\GlideInABox\Support;
 
+use InvalidArgumentException;
 use League\Flysystem\FilesystemAdapter;
 
 /**
@@ -56,6 +57,8 @@ final readonly class ServerDefinition
      */
     public static function fromArray(array $config, string $configPath): self
     {
+        self::rejectUnknownSettings($config, $configPath);
+
         $glideOptions = [];
         foreach (self::PASS_THROUGH_OPTIONS as $option => $default) {
             $glideOptions[$option] = array_key_exists($option, $config) ? $config[$option] : $default;
@@ -79,6 +82,26 @@ final readonly class ServerDefinition
                 : '.cache',
             glideOptions: $glideOptions,
         );
+    }
+
+    /**
+     * Ignoring a misspelt setting would leave, for example, signing off unnoticed. A base_url is let through because
+     * every server gets the shared one, so it changes nothing.
+     *
+     * @param array<mixed> $config
+     */
+    private static function rejectUnknownSettings(array $config, string $configPath): void
+    {
+        foreach (array_keys($config) as $setting) {
+            if (!in_array($setting, [...self::settingNames(), 'base_url'], true)) {
+                throw new InvalidArgumentException(sprintf(
+                    'Config value %s.%s is not a server setting. The settings are: %s.',
+                    $configPath,
+                    $setting,
+                    implode(', ', self::settingNames())
+                ));
+            }
+        }
     }
 
     /**

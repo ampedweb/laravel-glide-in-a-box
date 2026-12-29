@@ -34,13 +34,15 @@ readonly class FluentUrlBuilderFactory
     }
 
     /**
-     * Storage::url() gives /storage/... paths, and Windows gives backslashes; the source wants neither.
+     * Storage::url() gives /storage/... on the default disk and APP_URL/storage/... on the public one, and Windows gives
+     * backslashes; the source wants none of them. A URL on another host is not this app's, so it is left alone.
      */
     private static function pathWithinSource(string $path): string
     {
-        $withoutStorage = Str::startsWith($path, '/storage/') ? Str::replaceFirst('/storage/', '', $path) : $path;
+        $appUrl = config('app.url');
+        $publicDiskUrl = (is_string($appUrl) ? rtrim($appUrl, '/') : '') . '/storage/';
 
-        return str_replace('\\', '/', $withoutStorage);
+        return str_replace('\\', '/', Str::chopStart($path, [$publicDiskUrl, '/storage/']));
     }
 
     /**
