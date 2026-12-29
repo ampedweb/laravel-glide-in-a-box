@@ -240,6 +240,44 @@ class ServerDefinitionsTest extends TestCase
     }
 
     /**
+     * The shipped config is merged under the app's, so 'server' in place of 'servers' gave an unsigned default server.
+     */
+    #[DataProvider('unknownTopLevelNames')]
+    public function test_an_unknown_name_outside_the_servers_list_throws(int|string $name): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('glideinabox.' . $name . ' is not a setting');
+
+        ServerDefinitions::fromConfig([
+            $name => 'secret',
+            'servers' => [['server_key' => 'default', 'is_default' => true]],
+        ]);
+    }
+
+    /**
+     * @return array<string, array{int|string}>
+     */
+    public static function unknownTopLevelNames(): array
+    {
+        return [
+            'servers misspelt' => ['server'],
+            'signature_key misspelt' => ['signature_keys'],
+            'a value with no name' => [0],
+        ];
+    }
+
+    public function test_every_setting_outside_the_servers_list_is_accepted(): void
+    {
+        $definitions = ServerDefinitions::fromConfig([
+            'imageController' => 'App\\Http\\Controllers\\ImageController',
+            'base_url' => 'img',
+            'servers' => [['server_key' => 'default', 'is_default' => true]],
+        ]);
+
+        self::assertSame('default', $definitions->default()->key->value);
+    }
+
+    /**
      * A misspelt signature_key was ignored, which left signing off with nothing to show for it.
      */
     #[DataProvider('unknownSettings')]
