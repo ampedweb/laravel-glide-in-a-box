@@ -29,6 +29,13 @@ final readonly class ServerKey
             ));
         }
 
+        if ($value === '0') {
+            throw new InvalidArgumentException(sprintf(
+                "Config value %s must not be '0': Glide takes it for an empty cache prefix.",
+                $configPath
+            ));
+        }
+
         return new self($value);
     }
 }

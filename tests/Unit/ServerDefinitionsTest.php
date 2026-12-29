@@ -214,6 +214,8 @@ class ServerDefinitionsTest extends TestCase
                 'glideinabox.servers.0.server_key',
             ],
             'server_key is empty' => [[['server_key' => '', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
+            // Glide reads a cache prefix of '0' as none, so this server could share the default server's images.
+            'server_key is 0' => [[['server_key' => '0', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
             'duplicate server_key' => [
                 [['server_key' => 'a', 'is_default' => true], ['server_key' => 'a']],
                 'glideinabox.servers.1.server_key',
@@ -225,6 +227,16 @@ class ServerDefinitionsTest extends TestCase
             ],
             'an empty list' => [[], 'glideinabox.servers'],
         ];
+    }
+
+    public function test_a_server_key_of_digits_other_than_a_lone_zero_is_accepted(): void
+    {
+        $definitions = ServerDefinitions::fromConfig([
+            'servers' => [['server_key' => '10', 'is_default' => true], ['server_key' => '00']],
+        ]);
+
+        self::assertSame('10', $definitions->default()->key->value);
+        self::assertSame('00', $definitions->fromServerKey('00')->key->value);
     }
 
     /**
