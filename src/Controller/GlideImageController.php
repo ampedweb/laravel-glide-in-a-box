@@ -64,7 +64,7 @@ class GlideImageController extends Controller
         $signedPath = '/' . ltrim($path, '/');
 
         $validated = $this->signatureValidationFromDefinition($serverDefinition)
-                          ->validate($signedPath, $params, $this->signatureFailedCallback);
+                          ->validate($signedPath, $this->asSent($params), $this->signatureFailedCallback);
 
         if ($validated instanceof Response) {
             return $validated;
@@ -77,6 +77,24 @@ class GlideImageController extends Controller
         } catch (FileNotFoundException | Exception $e) {
             return $this->imageNotFound($e);
         }
+    }
+
+    /**
+     * Middleware can change query values before they get here, as Laravel's own does when it trims them, but the
+     * signature was made from the values in the URL. Only the check needs those: the image is made from the changed ones,
+     * so a limit an app's middleware sets is kept.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>
+     */
+    private function asSent(array $params): array
+    {
+        $queryString = request()->server->get('QUERY_STRING');
+        // Past max_input_vars this warns, which Laravel turns into an exception. The check then fails, as it should.
+        @parse_str(is_string($queryString) ? $queryString : '', $sent);
+
+        return array_replace($params, array_intersect_key($sent, $params));
     }
 
     private function signatureValidationFromDefinition(ServerDefinition $serverDefinition): SignatureValidationServiceInterface
