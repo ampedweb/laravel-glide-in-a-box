@@ -109,6 +109,12 @@ final readonly class ServerDefinitions
         return $defaults[0];
     }
 
+
+    public function fromServerKey(?string $key = null): ServerDefinition
+    {
+        return $key === null || $key === '' ? $this->default() : $this->get($key);
+    }
+
     public function get(string $key): ServerDefinition
     {
         return $this->byKey[$key] ?? throw UnknownServerException::forKey($key);

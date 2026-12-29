@@ -171,6 +171,15 @@ class ServerDefinitionsTest extends TestCase
         ]]);
     }
 
+    public function test_a_missing_or_empty_server_key_means_the_default_server(): void
+    {
+        $definitions = ServerDefinitions::fromConfig(self::twoServers());
+
+        self::assertSame('main', $definitions->fromServerKey()->key->value);
+        self::assertSame('main', $definitions->fromServerKey('')->key->value);
+        self::assertSame('otherserver', $definitions->fromServerKey('otherserver')->key->value);
+    }
+
     public function test_an_unknown_server_key_throws_unknown_server(): void
     {
         $this->expectException(UnknownServerException::class);

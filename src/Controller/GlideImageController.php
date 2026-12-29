@@ -93,7 +93,7 @@ class GlideImageController extends Controller
             throw UnknownServerException::forNonStringKey($key);
         }
 
-        return $key === null || $key === '' ? $this->serverDefinitions->default() : $this->serverDefinitions->get($key);
+        return $this->serverDefinitions->fromServerKey($key);
     }
 
     private function imageNotFound(Exception $e): mixed
