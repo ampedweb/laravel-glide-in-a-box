@@ -11,7 +11,15 @@ nav_order: 2
 An image server's settings are a selection of the server factory settings in the [Glide PHP docs](https://glide.thephpleague.com/), plus the package's own.
 {: .fs-6 .fw-300 }
 
+## Table of contents
+{: .no_toc .text-delta }
+
+1. TOC
+{:toc}
+
 -------------------------
+
+## The config file
 
 To change the settings, publish the config file:
 
@@ -23,7 +31,7 @@ php artisan vendor:publish --tag=glideinabox
 
 ```php
 return [
-    //'imageController' => YourImageController::class,
+    //'imageController' => \App\Http\Controllers\ImageController::class,
     'base_url' => 'img',
 
     'servers' => [
@@ -46,22 +54,51 @@ return [
 The package merges its own copy of this file under yours, so an app that has not published the config gets the
 server above, under `/img`.
 
-* `base_url` is the route prefix, shared by every server because there is one route. Slashes around it are ignored. With `'base_url' => ''` the
-  image route matches every GET path and is registered before your app's own routes, so it takes them over. Keep a
-  prefix unless the app serves nothing else.
-* Every other setting belongs to a server. A server setting placed outside the `servers` list throws
-  `InvalidArgumentException` naming it, because it would otherwise reach no server.
-* An entry can hold only `server_key`, `is_default`, `signature_key`, `source`, `watermarks`, `watermarks_path_prefix`,
-  `cache_path_prefix`, `defaults`, `presets`, `driver`, `group_cache_in_folders` and `max_image_size`. Any other name
-  throws, so that a misspelt `signature_key` cannot leave signing off. The one exception is `base_url`, which is
-  ignored there. To set another Glide option, bind your own `ServerFactoryInterface`.
-* `driver` is the image library a server uses. The default is `gd`; set `'driver' => 'imagick'` to use Imagick.
+* `base_url` is the route prefix, shared by every server because there is one route. Slashes around it are ignored. With
+  `'base_url' => ''` the image route matches every GET path except `/` and is registered before your app's own routes, so it
+  takes them over. Keep a prefix unless the app serves nothing else.
+* Every other setting belongs to a server. Any other name outside the `servers` list throws `InvalidArgumentException`
+  naming it, because it would otherwise reach no server.
+
+### Server settings
+
+Your `servers` list replaces the shipped one whole, so a setting you leave out gets the default below, not the value in the
+shipped file:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `server_key` | none, you must set it | The server's name, for `glide_url($path, $serverKey)`. |
+| `is_default` | `false` | Exactly one server has `true`. |
+| `signature_key` | `null` | The key that signs URLs. `null` turns signing off: see [Signing](#signing). |
+| `source` | `public_path('storage')` | The folder images are read from: see [Source images](#source-images). |
+| `watermarks` | `null` | The folder watermarks are read from. `null` means no watermarks: see [Watermarks](#watermarks). |
+| `watermarks_path_prefix` | `'.watermarks'` | A folder inside `watermarks`. |
+| `cache_path_prefix` | `'.cache'` | The folder for finished images on the default disk: see [The image cache](#the-image-cache). |
+| `group_cache_in_folders` | `true` | Keeps the cached versions of one image in a folder of their own. |
+| `presets` | `[]` | Named sets of parameters: see [Presets]({{ '/glide-url-helper' | relative_url }}#presets). |
+| `defaults` | `[]` | Parameters every image on the server gets, such as `['fm' => 'webp']`. A preset or a URL can replace them. |
+| `driver` | `'gd'` | The image library. Set `'imagick'` to use Imagick. |
+| `max_image_size` | `null` | The most pixels an image can have, as width times height. A larger one is scaled down. `null` means no limit. |
+
+Any other name in an entry throws, so that a misspelt `signature_key` cannot leave signing off. The one exception is
+`base_url`, which is ignored there. To set another Glide option, bind your own `ServerFactoryInterface`, as
+[Changing how servers are built](#changing-how-servers-are-built) shows.
+
+The settings are read once, when the first URL is built or the first image is requested. Changing them later with `config()`
+has no effect.
 
 ### Signing
 
-A server signs its URLs, and checks the signature on requests, when its `signature_key` is a string. `null` turns
-signing off for that server, and is the shipped value. An empty string throws `InvalidArgumentException`, so a
-blank value in `.env` cannot leave a server unsigned by accident:
+**Turn signing on in production.** Without it, anyone can request any size and effect of every image. Each one takes
+processing time and is stored in the cache, so a script can keep the server busy and fill its disk.
+
+Create a key for each server:
+
+```bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+```
+
+Put it in `.env`, as `GLIDE_KEY=` followed by the key, and read it in the config:
 
 ```php
 'servers' => [
@@ -73,6 +110,72 @@ blank value in `.env` cannot leave a server unsigned by accident:
     ],
 ],
 ```
+
+`glide_url()` then signs every URL, and a request with a missing or wrong signature gets a 403. Changing the key makes every
+URL signed with the old one stop working, including stored ones.
+
+### Source images
+
+`source` is a folder on the server's own disk. The default, `public/storage`, is the link `php artisan storage:link` makes to
+`storage/app/public`. Images do not have to be public: a folder such as `storage_path('app/photos')` works too, and people
+can then reach its images only through the image route.
+
+To read images from another disk, such as S3, change the source on the server Glide gets, as
+[Changing how servers are built](#changing-how-servers-are-built) shows.
+
+### Watermarks
+
+Set the folder that holds your watermarks. Set `watermarks_path_prefix` to `''` as well, or put the files in a folder called
+`.watermarks` inside it, because that is where they are looked for by default:
+
+```php
+'watermarks'             => storage_path('app/watermarks'),
+'watermarks_path_prefix' => '',
+```
+
+`logo.png` in that folder is then drawn with `mark('logo.png')`. A watermark that is not found is left out, with no error, and
+the image without it is cached. If you add the file later, [clear the cache](#the-image-cache).
+
+### The image cache
+
+Each finished image is stored on your app's default filesystem disk (`FILESYSTEM_DISK`), in the `cache_path_prefix` folder. On
+a new Laravel app that is `storage/app/private/.cache`. The default disk must be an `Illuminate\Filesystem\FilesystemAdapter`,
+which every disk Laravel provides is.
+
+Nothing is ever removed from it, and a source image saved again **under the same name keeps its old cached versions**. Saving a
+changed image under a new name avoids this. Otherwise, clear the old versions of one image:
+
+```php
+use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
+use AmpedWeb\GlideInABox\Support\ServerDefinitions;
+
+$definition = app(ServerDefinitions::class)->fromServerKey();
+
+app(ServerFactoryInterface::class)->fromServerDefinition($definition)->deleteCache('cat.png');
+```
+
+or every image that has this prefix:
+
+```php
+use Illuminate\Support\Facades\Storage;
+
+Storage::deleteDirectory('.cache');
+```
+
+`deleteCache()` needs `group_cache_in_folders` to be on, which is the default.
+
+Browsers and proxies keep an image for a year, and do not ask again for a URL they have. To make them fetch a changed image,
+clear the server's copy and change the URL. A parameter Glide does not know does that and leaves the image as it is:
+
+```php
+glide_url('cat.png')->preset('small', ['v' => 2])->url();
+```
+
+### Images that do not appear
+
+An image that cannot be made is a 404, whatever the reason: the source is missing, is not an image, or is in a format the
+driver cannot read or write. The reason is not logged. To log it, use the
+[file-not-found callback](#answering-a-refused-or-missing-image).
 
 ## Multiple image servers
 
@@ -131,11 +234,20 @@ itself never calls `deleteCache()`.
 
 ## Extension
 
+Put the bindings below in the `register()` method of a service provider, such as `App\Providers\AppServiceProvider`. Copy the
+`use` lines too. Without them PHP looks for the names in your provider's own namespace, and the binding does nothing, with
+no error.
+
 ### Building a server's objects yourself
 
 The package binds no Glide class of its own. Build what you need for one server from its factories:
 
 ```php
+use AmpedWeb\GlideInABox\Factories\FluentUrlBuilderFactory;
+use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
+use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
+use AmpedWeb\GlideInABox\Support\ServerDefinitions;
+
 // No argument, or null, gives the default server.
 $definition = app(ServerDefinitions::class)->fromServerKey('avatars');
 
@@ -144,66 +256,171 @@ app(FluentUrlBuilderFactory::class)->fromServerKey('avatars');          // what 
 app(SignatureFactoryInterface::class)->forServer($definition);          // signs URLs and checks requests
 ```
 
-To change how Glide servers are built, bind your own `AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface` in a
-service provider.
+### Changing how servers are built
+
+Wrap the package's `ServerFactoryInterface` to change each Glide server after it is built. This one reads images from the `s3`
+disk:
+
+```php
+namespace App\Glide;
+
+use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
+use AmpedWeb\GlideInABox\Support\ServerDefinition;
+use Illuminate\Support\Facades\Storage;
+use League\Glide\Server;
+
+final class S3ServerFactory implements ServerFactoryInterface
+{
+    public function __construct(private readonly ServerFactoryInterface $servers)
+    {
+    }
+
+    public function fromServerDefinition(ServerDefinition $definition): Server
+    {
+        $server = $this->servers->fromServerDefinition($definition);
+        $server->setSource(Storage::disk('s3')->getDriver());
+
+        return $server;
+    }
+}
+```
+
+```php
+use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
+use App\Glide\S3ServerFactory;
+
+$this->app->extend(ServerFactoryInterface::class, fn (ServerFactoryInterface $servers) => new S3ServerFactory($servers));
+```
 
 ### Your own signature
 
-Glide signs with `md5`. To sign another way, for example with an HMAC or with an expiry time, bind your own
-`AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface` in a service provider. It returns the one
-`League\Glide\Signatures\SignatureInterface` a server uses both to sign URLs and to check requests, and it applies to
-every server:
+Glide signs with `md5`. To sign another way, for example with an HMAC (a hash made with a secret key) or with an expiry time,
+bind your own `SignatureFactoryInterface`. It returns the one signature a server uses both to sign URLs and to check requests,
+and it applies to every server.
+
+The signature itself adds an `s` parameter to the URL, and throws `SignatureException` for a request it refuses:
 
 ```php
-$this->app->bind(SignatureFactoryInterface::class, MySignatureFactory::class);
+namespace App\Glide;
+
+use League\Glide\Signatures\SignatureException;
+use League\Glide\Signatures\SignatureInterface;
+
+final class HmacSignature implements SignatureInterface
+{
+    public function __construct(private readonly string $key)
+    {
+    }
+
+    public function addSignature(string $path, array $params): array
+    {
+        return [...$params, 's' => $this->sign($path, $params)];
+    }
+
+    public function validateRequest(string $path, array $params): void
+    {
+        $signature = $params['s'] ?? null;
+
+        if (!is_string($signature) || !hash_equals($this->sign($path, $params), $signature)) {
+            throw new SignatureException('Signature is not valid.');
+        }
+    }
+
+    private function sign(string $path, array $params): string
+    {
+        // A request brings its own signature along, which is not part of what was signed.
+        unset($params['s']);
+        ksort($params);
+
+        return hash_hmac('sha256', $path . '?' . http_build_query($params), $this->key);
+    }
+}
 ```
 
-Both calls get the same path, with `base_url` and a leading slash, such as `/img/cat.png`. The parameters differ in
-type: `addSignature()` gets them as your code wrote them (`['w' => 200]`), and `validateRequest()` gets them as
-strings from the query, as they were sent (`['w' => '200']`). Compare them as strings, as `http_build_query()` does.
+The factory gives each server its signature:
 
 ```php
-final class MySignatureFactory implements SignatureFactoryInterface
+namespace App\Glide;
+
+use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
+use AmpedWeb\GlideInABox\Signatures\AlwaysValidSignature;
+use AmpedWeb\GlideInABox\Support\ServerDefinition;
+use League\Glide\Signatures\SignatureInterface;
+
+final class HmacSignatureFactory implements SignatureFactoryInterface
 {
     public function forServer(ServerDefinition $definition): SignatureInterface
     {
         // Keep null meaning "signing off", as the package's own factory does.
         return $definition->signatureKey === null
             ? new AlwaysValidSignature()
-            : new MyHmacSignature($definition->signatureKey);
+            : new HmacSignature($definition->signatureKey);
     }
 }
 ```
 
-### Your own controller
-
-If you would like to use your own image controller but still use the base functionality from the package then you will need to extend:
-
 ```php
-AmpedWeb\GlideInABox\Controller\GlideImageController;
+use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
+use App\Glide\HmacSignatureFactory;
+
+$this->app->bind(SignatureFactoryInterface::class, HmacSignatureFactory::class);
 ```
 
-and name it in the config: `'imageController' => YourImageController::class`.
+Both methods get the same path, with `base_url` and a leading slash, such as `/img/cat.png`. The parameters differ in type:
+`addSignature()` gets them as your code wrote them (`['w' => 200]`), and `validateRequest()` gets them as strings from the
+query, as they were sent (`['w' => '200']`). Compare them as strings, as `http_build_query()` does.
 
-* The controller's constructor takes `ServerDefinitions`, `ServerFactoryInterface` and `SignatureFactoryInterface`.
-  If your controller has its own constructor, pass all three to `parent::__construct()`.
-* If your controller overrides `image()`, call `parent::image()` to keep multiple-server selection.
+### Your own controller
+
+Extend the package's controller, and name yours in the config with its full class name:
+
+```php
+namespace App\Http\Controllers;
+
+use AmpedWeb\GlideInABox\Controller\GlideImageController;
+
+class ImageController extends GlideImageController
+{
+    public function image(string $path)
+    {
+        // Your own code here. The parent finds the server, checks the signature and makes the image.
+        return parent::image($path);
+    }
+}
+```
+
+```php
+'imageController' => \App\Http\Controllers\ImageController::class,
+```
+
+The controller's constructor takes `ServerDefinitions`, `ServerFactoryInterface` and `SignatureFactoryInterface`. If your
+controller has its own constructor, pass all three to `parent::__construct()`.
 
 ### Answering a refused or missing image
 
-By default a request with a bad signature gets a 403, and one for a missing image or an unknown server gets a 404. To
-answer in another way, give the controller a callback, for example in the `register()` method of a service provider:
+By default a request with a bad signature gets a 403, and one for a missing image or an unknown server gets a 404. To answer
+in another way, give the controller a callback:
 
 ```php
+use AmpedWeb\GlideInABox\Controller\GlideImageController;
+use Exception;
+use League\Glide\Signatures\SignatureException;
+
 $this->app->afterResolving(GlideImageController::class, function (GlideImageController $controller) {
     $controller->setSignatureFailedCallback(fn (SignatureException $e) => redirect('/sign-in'));
-    $controller->setFileNotFoundCallback(fn (Exception $e) => response()->file(public_path('missing.png')));
+
+    $controller->setFileNotFoundCallback(function (Exception $e) {
+        report($e); // Logs why there is no image.
+
+        return response()->file(public_path('missing.png'));
+    });
 });
 ```
 
 * What the signature-failed callback returns decides what happens. A response is sent in place of the image. `true`
   serves the image although the signature is wrong. Anything else, including `false` or nothing, gives a 403.
 * What the file-not-found callback returns is the response.
+* The image route is not in the `web` middleware group, so a callback has no session and no signed-in user.
 
 ## Upgrading from 2.x
 
