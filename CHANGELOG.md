@@ -40,7 +40,7 @@ Types of changes
   `InvalidArgumentException` naming it, the first time an image is requested or `glide_url()` is called. To upgrade,
   move every setting except `base_url` and `imageController` into one `servers` entry with
   `'server_key' => 'default'` and `'is_default' => true`. URLs and cached images of that server are unchanged. An entry
-  can hold only those settings: any other name, such as a misspelt one, throws too.
+  can hold only those settings: any other name, such as a misspelt one, throws too. A `base_url` there is ignored.
 * BREAKING - The package's own config file is now merged under the app's. An app that has not published the config
   gets the shipped settings: images are served under `/img`, where the site root was used before, `max_image_size`
   is `2000 * 2000`, where there was no limit, and the presets `small` and `medium` exist. A published config with no

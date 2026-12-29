@@ -128,8 +128,8 @@ server above, under `/img`.
   `InvalidArgumentException` naming it, because it would otherwise reach no server.
 * An entry can hold only `server_key`, `is_default`, `signature_key`, `source`, `watermarks`, `watermarks_path_prefix`,
   `cache_path_prefix`, `defaults`, `presets`, `driver`, `group_cache_in_folders` and `max_image_size`. Any other name
-  throws, so that a misspelt `signature_key` cannot leave signing off. To set another Glide option, bind your own
-  `ServerFactoryInterface`.
+  throws, so that a misspelt `signature_key` cannot leave signing off. The one exception is `base_url`, which is
+  ignored there. To set another Glide option, bind your own `ServerFactoryInterface`.
 
 Signing
 -------

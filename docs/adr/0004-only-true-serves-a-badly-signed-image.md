@@ -11,9 +11,10 @@ Accepted
 ## Context
 
 An app can give `GlideImageController` a callback for requests whose signature is wrong. Since the callback was added in
-0.6.0, the controller ignored what it returned. A callback had to throw or abort to stop the image. One that returned
-`false` served it, and one that returned a response or nothing caused a `TypeError`, so a 500. No decision record gave a
-reason for this, and no page of the documentation described it.
+0.6.0, the controller ignored what it returned. A callback had to throw or abort to stop the image. Until
+2.0.0, one that returned anything at all served it. 2.0.0 gave `validate()` the return type `Closure|bool`, so one that
+returned `false` still served the image, and one that returned a response or nothing caused a `TypeError`, so a 500. No
+decision record gave a reason for this, and no page of the documentation described it.
 
 The file-not-found callback works the other way: what it returns is the response. An app that expected the same here got
 an error, and one that returned `false` to mean "no" served the image.
@@ -23,7 +24,8 @@ The options were:
 - **Keep the behaviour and document it.** Rejected: a mistake in a callback serves an image that signing was meant to
   protect, and nothing shows it.
 - **Never serve the image after a failed check.** The strictest rule. Rejected: an app can have a reason to let a request
-  through, such as a signed-in administrator, and this callback is its only way to do so.
+  through, such as a signed-in administrator. Without the callback it would have to bind its own
+  `SignatureFactoryInterface`, which replaces signing for every server, to make one exception.
 - **Serve the image only when the callback says so.** Chosen.
 
 ## Decision

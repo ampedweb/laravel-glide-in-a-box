@@ -54,6 +54,7 @@ class GlideSignatureValidationServiceTest extends TestCase
 
         try {
             $service->validate('/this/will/fail', ['w' => 200, 'h' => 200, 's' => 'notvalidsig']);
+            self::fail('A wrong signature was not refused.');
         } catch (HttpException $e) {
             $this->assertEquals(403, $e->getStatusCode());
         }
