@@ -80,4 +80,20 @@ class GlideConfigTest extends TestCase
     {
         self::assertNull(GlideConfig::watermarksValue('glideinabox.watermarks', null));
     }
+
+    /**
+     * Anyone can read this key in the package's history, so a URL signed with it proves nothing.
+     */
+    public function test_the_signing_key_this_package_published_is_refused_without_repeating_it(): void
+    {
+        $published = '9e83e05bbf9b5db17ac0deec3b7ce6cba983f6dc50531c7a919f28d5fb3696c3';
+
+        try {
+            GlideConfig::signatureKeyValue('glideinabox.servers.0.signature_key', $published);
+            self::fail('The published key was accepted.');
+        } catch (InvalidArgumentException $e) {
+            self::assertStringContainsString('glideinabox.servers.0.signature_key', $e->getMessage());
+            self::assertStringNotContainsString($published, $e->getMessage());
+        }
+    }
 }

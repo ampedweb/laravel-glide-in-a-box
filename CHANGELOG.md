@@ -83,6 +83,9 @@ Types of changes
   error. `GlideSignatureValidationService::validate()` and `SignatureValidationServiceInterface::validate()` now return
   `Symfony\Component\HttpFoundation\Response|true`, so a class of yours that overrides or implements either with
   `Closure|bool` is a fatal error until you change it.
+* BREAKING - The signing key this package published now throws `InvalidArgumentException` when a server uses it. The shipped
+  config held it up to 1.0.0, and the 2.0.0 documentation showed it as an example. Anyone can read it, so anyone could
+  sign a URL for an app that kept it. Set a new random key. URLs signed with the old one stop working.
 * A signed URL with an empty parameter added to it, such as `&h=`, now gets 403. Before, it was served.
 * BREAKING - A `signature_key` of `''` now throws `InvalidArgumentException` naming its config path; `false` is cast
   to `''` and throws too. Before, such a key signed URLs while nothing checked the signature, so a blank key in

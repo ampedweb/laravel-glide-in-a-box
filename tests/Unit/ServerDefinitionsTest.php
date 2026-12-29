@@ -214,6 +214,10 @@ class ServerDefinitionsTest extends TestCase
                 'glideinabox.servers.0.server_key',
             ],
             'server_key is empty' => [[['server_key' => '', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
+            'signature_key is the published one' => [
+                [['server_key' => 'a', 'is_default' => true, 'signature_key' => '9e83e05bbf9b5db17ac0deec3b7ce6cba983f6dc50531c7a919f28d5fb3696c3']],
+                'glideinabox.servers.0.signature_key',
+            ],
             // Glide reads a cache prefix of '0' as none, so this server could share the default server's images.
             'server_key is 0' => [[['server_key' => '0', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
             'duplicate server_key' => [

@@ -61,8 +61,9 @@ reason, any other name throws too, in an entry or outside the list, except a `ba
 `signatureKeyValue()` and `watermarksValue()`: `null` gives the default (except `cache_path_prefix`, where only a
 missing key gives `.cache` and `null` means no prefix), any other scalar becomes a string as PHP's coercion did before
 (`false` gives `''`), and an array or object (other than a `FilesystemAdapter` for `watermarks`) throws
-`InvalidArgumentException` naming the full config path. A `signature_key` of `''` throws too. The other keys
-(`driver`, `max_image_size`, `presets` and others) go to `ServerFactory` unchecked.
+`InvalidArgumentException` naming the full config path. A `signature_key` of `''` throws too, and so does the
+key the package once published (`docs/adr/0005-refuse-the-published-signing-key.md`). The other keys (`driver`,
+`max_image_size`, `presets` and others) go to `ServerFactory` unchecked.
 
 Each object that belongs to a server is built from its `ServerDefinition` by a factory of its own.
 `ServerDefinitions::fromServerKey()` finds the definition; a `null` or empty key gives the default server.
