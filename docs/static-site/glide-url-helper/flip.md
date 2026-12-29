@@ -9,9 +9,7 @@ nav_order: 7
 # Flip
 {: .no_toc }
 
-See original Glide PHP flip docs [here](https://glide.thephpleague.com/2.0/api/flip/)
-
-All descriptions are directly quoted from the above docs.
+See original Glide PHP flip docs [here](https://glide.thephpleague.com/4.0/api/flip/)
 
 ---------------------
 

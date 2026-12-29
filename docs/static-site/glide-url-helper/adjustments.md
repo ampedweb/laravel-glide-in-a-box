@@ -9,9 +9,7 @@ nav_order: 1
 # Adjustments
 {: .no_toc }
 
-See original Glide PHP adjustment docs [here](https://glide.thephpleague.com/2.0/api/adjustments/)
-
-All descriptions are directly quoted from the above docs.
+See original Glide PHP adjustment docs [here](https://glide.thephpleague.com/4.0/api/adjustments/)
 
 ---------------------
 

@@ -10,9 +10,7 @@ nav_order: 4
 
 {: .no_toc}
 
-See original Glide PHP crop docs [here](https://glide.thephpleague.com/2.0/api/crop/)
-
-All descriptions are directly quoted from the above docs.
+See original Glide PHP crop docs [here](https://glide.thephpleague.com/4.0/api/crop/)
 
 ---------------------
 
