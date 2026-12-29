@@ -28,6 +28,7 @@ Types of changes
 * `SignatureFactoryInterface`, bound in the container to `AmpedWeb\GlideInABox\Signatures\SignatureFactory`. It
   builds the one signature a server uses both to sign URLs and to validate requests. Bind your own implementation to
   replace Glide's signature on every server.
+* A `LICENSE` file. Installs no longer include the tests, docs and development files.
 * `GlideConfig::signatureKeyValue()`, which reads a `signature_key` and refuses an empty one, and
   `ServerDefinition::settingNames()`, the names a server entry can hold.
 
@@ -38,7 +39,8 @@ Types of changes
   `max_image_size`) now throws
   `InvalidArgumentException` naming it, the first time an image is requested or `glide_url()` is called. To upgrade,
   move every setting except `base_url` and `imageController` into one `servers` entry with
-  `'server_key' => 'default'` and `'is_default' => true`. URLs and cached images of that server are unchanged.
+  `'server_key' => 'default'` and `'is_default' => true`. URLs and cached images of that server are unchanged. An entry
+  can hold only those settings: any other name, such as a misspelt one, throws too.
 * BREAKING - The package's own config file is now merged under the app's. An app that has not published the config
   gets the shipped settings: images are served under `/img`, where the site root was used before, `max_image_size`
   is `2000 * 2000`, where there was no limit, and the presets `small` and `medium` exist. A published config with no
@@ -70,13 +72,30 @@ Types of changes
 * An array `cache_path_prefix` now throws `InvalidArgumentException` naming its config path, in place of a
   `TypeError` inside Glide.
 
+* BREAKING - Requires Laravel 12 or 13. Before, `composer.json` named no version.
+* A `source` that does not exist and cannot be created now gives 404. Before, it gave a 500 error.
+
 ### Security
+* BREAKING - The signature-failed callback serves the image only when it returns `true`. A response it returns is sent in
+  place of the image, and anything else gives 403. Before, `false` served the image, and a response or nothing was a 500
+  error. `GlideSignatureValidationService::validate()` and `SignatureValidationServiceInterface::validate()` now return
+  `Symfony\Component\HttpFoundation\Response|true`, so a class of yours that overrides or implements either with
+  `Closure|bool` is a fatal error until you change it.
+* A signed URL with an empty parameter added to it, such as `&h=`, now gets 403. Before, it was served.
 * BREAKING - A `signature_key` of `''` now throws `InvalidArgumentException` naming its config path; `false` is cast
   to `''` and throws too. Before, such a key signed URLs while nothing checked the signature, so a blank key in
   `.env` left images unsigned with no error. Only `null` turns signing off.
 * A `signature_key` of `'0'` is now checked on requests. Before, PHP's `empty()` treated it as no key.
 
 ### Fixed
+* A signed URL with an empty or space-padded value, such as `custom(['w' => ''])`, is now served. Laravel's middleware
+  changes such values before the signature is checked, so it got 403. The check now uses the values as they were sent.
+* `base_url` can have slashes around it. Before, `/img` gave `//img/...` URLs, and `img/` gave 403 when signing was on.
+* `glide_url()` accepts the absolute URLs that `Storage::disk('public')->url()` gives.
+* An image request no longer creates a missing `source` or `watermarks` folder. A `public/storage` made that way stopped
+  `php artisan storage:link` from making the link.
+* Each image response now answers its own request when one application handles several. Before, a visitor with no cached
+  copy could get an empty 304.
 * A request is now validated against the same path its URL was signed with, leading slash included. With an empty
   `base_url` the two differed. Glide's own signature trims the slash, so only a custom signature was affected.
 * The image route is now registered in every request. Since 2.0.0 the package's service provider was deferred, so
@@ -85,6 +104,8 @@ Types of changes
   `bootstrap/cache/services.php` keeps treating the provider as deferred until it is rebuilt.
 
 ### Removed
+* BREAKING - An app's own binding of any of the five classes below no longer has any effect, and nothing throws. If yours
+  refused requests, they are served until you replace it: see "Upgrading from 2.x" in the README.
 * BREAKING - The container bindings for `League\Glide\Server`, `League\Glide\Signatures\Signature`,
   `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` and `AmpedWeb\GlideUrl\FluentUrlBuilder`. Each
   described the default server only. Use `ServerFactoryInterface` for a `Server` and `glide_url()` or
@@ -227,15 +248,4 @@ Types of changes
 ### Fixed
 * Broken unit tests in ImageResponseTest
 
-## 1.0.0 - [Date]
-
-### Features
-### Added
-### Changed
-### Deprecated
-### Removed
-### Fixed
-### Security
-
-
-[Unreleased]: https://github.com/GinoPane/composer-package-template/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ampedweb/laravel-glide-in-a-box/compare/v2.0.0...HEAD

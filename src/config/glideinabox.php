@@ -11,8 +11,10 @@ return [
      * outside this list.
      *
      * Exactly one entry must have 'is_default' => true. A server_key can contain only letters, digits, '-' and
-     * '_'. glide_url($path, 'otherserver') adds server=otherserver to the URL's query after signing, so give each
-     * server its own signature_key, and keep each server's source outside the others'. A server other than the
+     * '_', and cannot be '0'. A setting the package does not know is refused.
+     *
+     * glide_url($path, 'otherserver') adds server=otherserver to the URL's query after signing, so give each server
+     * its own signature_key, and keep each server's source outside the others'. A server other than the
      * default caches under <cache_path_prefix>/<server_key>.
      *
      * A signature_key of null turns signing off for that server. An empty string is refused.

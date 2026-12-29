@@ -15,6 +15,7 @@ If you would like to use JUST the Fluent URL Builder in your project you can fin
 Requirements
 ------------  
 
+* Laravel 12 or 13
 * PHP >= 8.4 with the following extensions:
   * Fileinfo
   * Mbstring
@@ -51,6 +52,8 @@ The base url "out of the box" for all glide image url requests is "/img/".  You 
 
 
 Using the `glide_url()` helper function should make building your image urls simple.
+
+The path is relative to the server's `source`. A URL from `Storage::url()` or `Storage::disk('public')->url()` works too.
 
 An example using a preset as a base and then making a few alterations using the fluent methods:
 
@@ -118,11 +121,15 @@ return [
 The package merges its own copy of this file under yours, so an app that has not published the config gets the
 server above, under `/img`.
 
-* `base_url` is the route prefix, shared by every server because there is one route. With `'base_url' => ''` the
+* `base_url` is the route prefix, shared by every server because there is one route. Slashes around it are ignored. With `'base_url' => ''` the
   image route matches every GET path and is registered before your app's own routes, so it takes them over. Keep a
   prefix unless the app serves nothing else.
 * Every other setting belongs to a server. A server setting placed outside the `servers` list throws
   `InvalidArgumentException` naming it, because it would otherwise reach no server.
+* An entry can hold only `server_key`, `is_default`, `signature_key`, `source`, `watermarks`, `watermarks_path_prefix`,
+  `cache_path_prefix`, `defaults`, `presets`, `driver`, `group_cache_in_folders` and `max_image_size`. Any other name
+  throws, so that a misspelt `signature_key` cannot leave signing off. To set another Glide option, bind your own
+  `ServerFactoryInterface`.
 
 Signing
 -------
@@ -177,7 +184,7 @@ The rules:
 
 * Exactly one server has `'is_default' => true`. `glide_url()` without a second argument, and any request without a
   `server` parameter, use it.
-* A `server_key` can contain only letters, digits, `-` and `_`.
+* A `server_key` can contain only letters, digits, `-` and `_`, and cannot be `0` alone.
 * Each entry holds all of its own settings. A `base_url` inside an entry is ignored: Glide gets the shared one.
 * A server other than the default caches under `<cache_path_prefix>/<server_key>`, so servers that share a
   `cache_path_prefix` never serve each other's cached images. The default server uses its `cache_path_prefix` as it
@@ -232,7 +239,7 @@ $this->app->bind(SignatureFactoryInterface::class, MySignatureFactory::class);
 
 Both calls get the same path, with `base_url` and a leading slash, such as `/img/cat.png`. The parameters differ in
 type: `addSignature()` gets them as your code wrote them (`['w' => 200]`), and `validateRequest()` gets them as
-strings from the query (`['w' => '200']`). Compare them as strings, as `http_build_query()` does.
+strings from the query, as they were sent (`['w' => '200']`). Compare them as strings, as `http_build_query()` does.
 
 ```php
 final class MySignatureFactory implements SignatureFactoryInterface
@@ -262,30 +269,62 @@ and name it in the config: `'imageController' => YourImageController::class`.
   If your controller has its own constructor, pass all three to `parent::__construct()`.
 * If your controller overrides `image()`, call `parent::image()` to keep multiple-server selection.
 
+Answering a refused or missing image
+--------
+
+By default a request with a bad signature gets a 403, and one for a missing image or an unknown server gets a 404. To
+answer in another way, give the controller a callback, for example in the `register()` method of a service provider:
+
+```php
+$this->app->afterResolving(GlideImageController::class, function (GlideImageController $controller) {
+    $controller->setSignatureFailedCallback(fn (SignatureException $e) => redirect('/sign-in'));
+    $controller->setFileNotFoundCallback(fn (Exception $e) => response()->file(public_path('missing.png')));
+});
+```
+
+* What the signature-failed callback returns decides what happens. A response is sent in place of the image. `true`
+  serves the image although the signature is wrong. Anything else, including `false` or nothing, gives a 403.
+* What the file-not-found callback returns is the response.
+
 Upgrading from 2.x
 ============
 
 1. Run `php artisan clear-compiled`. The package's service provider is no longer deferred, and a compiled
-   `bootstrap/cache/services.php` keeps treating it as deferred until it is rebuilt. If you cache config or routes,
-   rebuild both (`php artisan config:cache`, `php artisan route:cache`): a config cache built on 2.x does not hold
-   the package's merged settings, so no server is found.
+   `bootstrap/cache/services.php` keeps treating it as deferred until it is rebuilt.
 2. Move your server settings into the `servers` list. In 2.x they sat at the top level of
    `config/glideinabox.php`. Add a `servers` list holding one entry with `'server_key' => 'default'` and
-   `'is_default' => true`, and move every setting except `base_url` and `imageController` into that entry. Until you do, the first image request or `glide_url()` call throws
-   `InvalidArgumentException` naming the setting to move. The URLs and cached images of that server do not change.
+   `'is_default' => true`, and move every setting except `base_url` and `imageController` into that entry. Until you
+   do, the first image request or `glide_url()` call throws `InvalidArgumentException` naming the setting to move. A
+   setting the package does not know, such as a misspelt one, throws too. The URLs and cached images of that server do
+   not change.
 3. Check each `signature_key`. An empty string now throws. Use `null` to turn signing off, or set a real key.
 4. If you never published the config, you now get the shipped settings. Images are served under `/img`, not the
-   site root; images larger than 2000 by 2000 pixels are refused, where there was no limit; and the presets `small`
-   and `medium` exist. Publish the config to change any of these, and set `base_url` to keep your old URLs.
+   site root. An image of more than 4,000,000 pixels (2000 by 2000) is scaled down to that size, where there was no
+   limit. The presets `small` and `medium` exist. Publish the config to change any of these. To keep your old URLs, set
+   `'base_url' => ''`, and read the warning about it under Configuration first.
 5. If your controller extends `GlideImageController` and has its own constructor, change it to take
    `ServerDefinitions`, `ServerFactoryInterface` and `SignatureFactoryInterface`, and pass them to the parent. The
    `$server` and `$signatureValidation` properties are gone: build what you need from those three.
-6. Search your app for code that takes `League\Glide\Server`, `League\Glide\Signatures\Signature`,
+6. If you call `setSignatureFailedCallback()`, check what your callback returns. Only `true` serves the image now.
+   Before, `false` served it as well.
+7. Search your app for code that takes `League\Glide\Server`, `League\Glide\Signatures\Signature`,
    `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` or `AmpedWeb\GlideUrl\FluentUrlBuilder` from
    the container. The package no longer binds them. The first three now throw `BindingResolutionException`. The
    last two do not throw: Laravel builds one with no base URL and no signature, so its URLs are wrong. Use
    `ServerFactoryInterface` for a `Server`, `glide_url()` or `FluentUrlBuilderFactory` for a URL builder, and
-   `SignatureFactoryInterface` for a signature, including one you bound yourself.
+   `SignatureFactoryInterface` for a signature.
+8. Search your app for code that binds its own version of any of those five classes. **The package no longer uses it, and
+   nothing throws.** If your version refused requests, they are now served until you replace it:
+   * For `GlideSignatureValidationService` or `Signature`, bind a `SignatureFactoryInterface`. The signature it returns
+     refuses a request by throwing `League\Glide\Signatures\SignatureException`.
+   * For `Server`, bind a `ServerFactoryInterface`.
+   * For `UrlBuilder` or `FluentUrlBuilder`, bind a `SignatureFactoryInterface` if you changed how URLs are signed, or
+     your own `FluentUrlBuilderFactory` for anything else.
+9. If a class of yours extends `GlideSignatureValidationService` or implements `SignatureValidationServiceInterface`,
+   change the return type of `validate()` to `Symfony\Component\HttpFoundation\Response|true`. The old type is a fatal
+   error.
+10. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
+    cache built before the steps above holds the old settings.
 
 Running Tests:
 --------  
