@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "157f18fcdfaf4703ad02f352b00bb115",
+    "content-hash": "434a02affaa38b9ab5ce1f2661977015",
     "packages": [
         {
             "name": "ampedweb/glide-url-helper",
@@ -10466,6 +10466,8 @@
     "platform": {
         "php": ">=8.4"
     },
-    "platform-dev": {},
+    "platform-dev": {
+        "ext-gd": "*"
+    },
     "plugin-api-version": "2.9.0"
 }
