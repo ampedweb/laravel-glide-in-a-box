@@ -2,6 +2,7 @@
 
 namespace AmpedWeb\GlideInABox\Factories;
 
+use Closure;
 use League\Glide\Server;
 use League\Glide\ServerFactory as GlideServerFactory;
 use League\Flysystem\Filesystem;
@@ -15,8 +16,12 @@ use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
 readonly class ServerFactory implements ServerFactoryInterface
 {
 
+    /**
+     * @param Closure(): ResponseFactory $responseFactory Called for each server, not once: a response factory answers
+     *                                                    one request, and this object can outlive it.
+     */
     public function __construct(
-        private ResponseFactory    $responseFactory,
+        private Closure            $responseFactory,
         private FilesystemOperator $cacheDriver,
         private string             $baseUrl,
     )
@@ -26,7 +31,7 @@ readonly class ServerFactory implements ServerFactoryInterface
     public function fromServerDefinition(ServerDefinition $definition): Server
     {
         $serverConfig = [
-                'response' => $this->responseFactory,
+                'response' => ($this->responseFactory)(),
                 'source' => new Filesystem(new LocalFilesystemAdapter($definition->source)),
                 'cache' => $this->cacheDriver,
                 'cache_path_prefix' => $definition->cachePathPrefix(),

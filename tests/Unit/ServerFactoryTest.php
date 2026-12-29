@@ -189,7 +189,7 @@ class ServerFactoryTest extends TestCase
 
     private function factory(ResponseFactory $responseFactory = new ResponseFactory()): ServerFactory
     {
-        return new ServerFactory($responseFactory, $this->cache, 'img');
+        return new ServerFactory(static fn (): ResponseFactory => $responseFactory, $this->cache, 'img');
     }
 
     /**

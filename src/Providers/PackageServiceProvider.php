@@ -55,7 +55,8 @@ class PackageServiceProvider extends ServiceProvider
         // singletonIf and bindIf: these two are what an app replaces, and it can register its own before this.
         $this->app->singletonIf(ServerFactoryInterface::class, function (Application $app) {
             return new ServerFactory(
-                $app->make(ResponseFactory::class, ['request' => app('request')]),
+                // Not $app: under Octane it can be the application the worker started with.
+                static fn (): ResponseFactory => new ResponseFactory(request()),
                 $this->cacheFilesystem($app->make(Filesystem::class)),
                 GlideConfig::baseUrl(),
             );
