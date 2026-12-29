@@ -10,13 +10,14 @@ use AmpedWeb\GlideInABox\Support\GlideConfig;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Foundation\Application;
 use AmpedWeb\GlideInABox\Services\ServerResolver;
-use AmpedWeb\GlideInABox\Response\ResponseFactory;
 use AmpedWeb\GlideInABox\Factories\ServerFactory;
+use AmpedWeb\GlideInABox\Response\ResponseFactory;
 use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 use AmpedWeb\GlideInABox\Signatures\SignatureFactory;
+use AmpedWeb\GlideInABox\Factories\FluentUrlBuilderFactory;
 use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
-use AmpedWeb\GlideInABox\Interfaces\GlideServerFactoryInterface;
+use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
 
 class PackageServiceProvider extends ServiceProvider
 {
@@ -53,10 +54,19 @@ class PackageServiceProvider extends ServiceProvider
             return ServerDefinitions::fromConfig((array) config('glideinabox'));
         });
 
-        $this->app->singleton(GlideServerFactoryInterface::class, function (Application $app) {
+        $this->app->singleton(ServerFactoryInterface::class, function (Application $app) {
             return new ServerFactory(
                 $app->make(ResponseFactory::class, ['request' => app('request')]),
                 $this->cacheFilesystem($app->make(Filesystem::class)),
+                GlideConfig::baseUrl(),
+            );
+        });
+
+        $this->app->singleton(FluentUrlBuilderFactory::class, function (Application $app) {
+
+            return new FluentUrlBuilderFactory(
+                $app->make(ServerDefinitions::class),
+                $app->make(SignatureFactoryInterface::class),
                 GlideConfig::baseUrl(),
             );
         });
@@ -81,7 +91,7 @@ class PackageServiceProvider extends ServiceProvider
      */
     private function cacheFilesystem(Filesystem $disk): FilesystemOperator
     {
-        if (! $disk instanceof FilesystemAdapter) {
+        if (!$disk instanceof FilesystemAdapter) {
             throw new LogicException(
                 'The default filesystem disk must provide getDriver() to be used as the Glide cache.'
             );

@@ -12,7 +12,7 @@ use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
 use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureFactoryInterface;
-use AmpedWeb\GlideInABox\Interfaces\GlideServerFactoryInterface;
+use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
 use AmpedWeb\GlideInABox\Services\GlideSignatureValidationService;
 use AmpedWeb\GlideInABox\Interfaces\SignatureValidationServiceInterface;
 
@@ -24,10 +24,10 @@ class GlideImageController extends Controller
     protected ?Closure $fileNotFoundCallback = null;
 
     public function __construct(
-        protected readonly ServerResolverInterface   $servers,
-        private readonly ServerDefinitions           $serverDefinitions,
-        private readonly GlideServerFactoryInterface $glideServerFactory,
-        private readonly SignatureFactoryInterface   $signatureFactory,
+        protected readonly ServerResolverInterface $servers,
+        private readonly ServerDefinitions         $serverDefinitions,
+        private readonly ServerFactoryInterface    $glideServerFactory,
+        private readonly SignatureFactoryInterface $signatureFactory,
     )
     {
     }

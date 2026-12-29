@@ -10,9 +10,9 @@ use League\Flysystem\FilesystemOperator;
 use AmpedWeb\GlideInABox\Support\ServerDefinition;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use AmpedWeb\GlideInABox\Response\ResponseFactory;
-use AmpedWeb\GlideInABox\Interfaces\GlideServerFactoryInterface;
+use AmpedWeb\GlideInABox\Interfaces\ServerFactoryInterface;
 
-readonly class ServerFactory implements GlideServerFactoryInterface
+readonly class ServerFactory implements ServerFactoryInterface
 {
 
     public function __construct(
