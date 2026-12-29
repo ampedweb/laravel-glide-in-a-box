@@ -38,7 +38,8 @@ jobs:
         run: composer install --no-interaction --no-progress
 
       # composer.lock holds Laravel 13. Testbench 10 is the one for Laravel 12, and it refuses PHPUnit 13.2 and later.
-      # The locked pdepend needs Symfony 8 packages, which Laravel 12 cannot use, so it has to be named too.
+      # The locked symfony/dependency-injection, which pdepend brings in, conflicts with the symfony/http-kernel that
+      # Laravel 12 needs. Naming pdepend lets Composer change it.
       - name: Install dependencies with Laravel 12
         if: matrix.laravel == '12'
         run: >-
