@@ -67,6 +67,7 @@ takes the cache disk in its constructor, so an unusable disk fails when the cont
 `src/Factories/FluentUrlBuilderFactory.php` gives a new `FluentUrlBuilder` on every call, because that builder keeps the
 path and parameters it is given. It has no cache disk, so `glide_url()` never needs one. A server other than the
 default caches under `<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root.
+`docs/adr/0003-separate-factories-per-concern.md` records why, and supersedes ADR 0002.
 
 Request flow for `GET /{base_url}/{path}`:
 
