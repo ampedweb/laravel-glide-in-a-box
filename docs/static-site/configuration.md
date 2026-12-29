@@ -8,7 +8,7 @@ nav_order: 2
 # Configuration
 {: .no_toc }
 
-An image server's settings are a selection of the server factory settings in the [Glide PHP docs](https://glide.thephpleague.com/), plus the package's own. 
+An image server's settings are a selection of the server factory settings in the [Glide PHP docs](https://glide.thephpleague.com/), plus the package's own.
 {: .fs-6 .fw-300 }
 
 -------------------------
