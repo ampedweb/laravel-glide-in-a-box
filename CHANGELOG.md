@@ -83,9 +83,9 @@ Types of changes
   error. `GlideSignatureValidationService::validate()` and `SignatureValidationServiceInterface::validate()` now return
   `Symfony\Component\HttpFoundation\Response|true`, so a class of yours that overrides or implements either with
   `Closure|bool` is a fatal error until you change it.
-* BREAKING - The signing key this package published now throws `InvalidArgumentException` when a server uses it. The shipped
-  config held it up to 1.0.0, and the 2.0.0 documentation showed it as an example. Anyone can read it, so anyone could
-  sign a URL for an app that kept it. Set a new random key. URLs signed with the old one stop working.
+* BREAKING - The signing key this package published now throws `InvalidArgumentException` when a server uses it. The
+  shipped config held it up to 1.0.0, and the 2.0.0 documentation showed it as an example. Anyone can read it, so anyone
+  could sign a URL for an app that kept it. Set a new random key. URLs signed with the old one stop working.
 * A signed URL with an empty parameter added to it, such as `&h=`, now gets 403. Before, it was served.
 * BREAKING - A `signature_key` of `''` now throws `InvalidArgumentException` naming its config path; `false` is cast
   to `''` and throws too. Before, such a key signed URLs while nothing checked the signature, so a blank key in
@@ -110,8 +110,9 @@ Types of changes
   `bootstrap/cache/services.php` keeps treating the provider as deferred until it is rebuilt.
 
 ### Removed
-* BREAKING - An app's own binding of any of the five classes below no longer has any effect, and nothing throws. If yours
-  refused requests, they are served until you replace it: see "Upgrading from 2.x" in the README.
+* BREAKING - An app's own binding of any of the five classes below no longer has any effect, and nothing throws. The same
+  goes for `extend()` and `resolving()` on them. If yours refused requests, they are served until you replace it: see
+  "Upgrading from 2.x" in the README.
 * BREAKING - The container bindings for `League\Glide\Server`, `League\Glide\Signatures\Signature`,
   `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` and `AmpedWeb\GlideUrl\FluentUrlBuilder`. Each
   described the default server only. Use `ServerFactoryInterface` for a `Server` and `glide_url()` or
@@ -129,7 +130,6 @@ Types of changes
 
 ### Removed
 * GlideServerServiceProvider - functionality now in central package service provider.
-* SignatureServiceProvider - functionality now in central package service provider.
 * SignatureServiceProvider - functionality now in central package service provider.
 * Dev dependency `sebastian/phpcpd`, which is abandoned.
 

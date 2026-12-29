@@ -422,41 +422,84 @@ $this->app->afterResolving(GlideImageController::class, function (GlideImageCont
 * What the file-not-found callback returns is the response.
 * The image route is not in the `web` middleware group, so a callback has no session and no signed-in user.
 
+## Upgrading from 1.x
+
+Follow the steps under "Upgrading from 2.x" and these as well. Read the first two before you start, because getting them wrong
+gives no error.
+
+1. **Keep signing on.** The 1.x config came with signing on, and the shipped config now has it off. Edit your published
+   `config/glideinabox.php`. Do not replace it with the new file, for example with `vendor:publish --force`: your
+   `signature_key` would go, and with it the check on every image request.
+2. **Replace the key if it is the one that came with the package**, which starts with `9e83e05b`. It is public. The package
+   now refuses it, so images stop until you do.
+3. Your app needs PHP 8.4 or later.
+4. In presets, `defaults` and stored URLs, change the format `jpeg` to `jpg`. An unknown format is now a 404, where 1.x
+   gave a JPEG.
+5. Rename the builder's constants. The classes in `AmpedWeb\GlideUrl\Interfaces` are now enums in `AmpedWeb\GlideUrl\Enums`,
+   so `Interfaces\Fit::CROP` becomes `Enums\Fit::Crop`. The `$MARKPOS_*` and `$ORIENTATION_*` properties are now `Position`
+   and `Rotate` cases.
+6. `markPos()` with no argument now gives Glide's default, bottom right, where 1.x put the watermark in the centre. For the
+   centre, use `markPos('center')`.
+7. The callbacks for `setSignatureFailedCallback()` and `setFileNotFoundCallback()` must be a `Closure`. An array such as
+   `[$this, 'method']` throws `TypeError`: use `$this->method(...)`. In 1.x the image was served whatever the
+   signature-failed callback returned. Now only `true` serves it.
+8. If you override `GlideSignatureValidationService::validate()`, its parameters are now
+   `validate(string $path, array $params = [], ?Closure $callback = null)`.
+9. If your app lists the package's four service providers by name, replace them with
+   `AmpedWeb\GlideInABox\Providers\PackageServiceProvider`.
+10. A `driver` that names a class written for Intervention Image 3 must name one written for Intervention Image 4. `gd` and
+    `imagick` need no change.
+
+The [URL builder's changelog](https://github.com/ampedweb/glide-url-helper/blob/v4.0.0/CHANGELOG.md) lists every other
+change to its methods, under 3.0.0 and 4.0.0.
+
 ## Upgrading from 2.x
 
-1. Run `php artisan clear-compiled`. The package's service provider is no longer deferred, and a compiled
+1. Your app needs Laravel 12 or 13. Install the new version:
+   `composer require ampedweb/laravel-glide-in-a-box:^3.0 --with-all-dependencies`.
+2. Run `php artisan clear-compiled`. The package's service provider is no longer deferred, and a compiled
    `bootstrap/cache/services.php` keeps treating it as deferred until it is rebuilt.
-2. Move your server settings into the `servers` list. In 2.x they sat at the top level of
+3. Move your server settings into the `servers` list. In 2.x they sat at the top level of
    `config/glideinabox.php`. Add a `servers` list holding one entry with `'server_key' => 'default'` and
    `'is_default' => true`, and move every setting except `base_url` and `imageController` into that entry. Until you
    do, the first image request or `glide_url()` call throws `InvalidArgumentException` naming the setting to move. A
-   setting the package does not know, such as a misspelt one, throws too. The URLs and cached images of that server do
+   name the package does not know throws too, wherever it is: delete it. The URLs and cached images of that server do
    not change.
-3. Check each `signature_key`. An empty string now throws. Use `null` to turn signing off, or set a real key.
-4. If you never published the config, you now get the shipped settings. Images are served under `/img`, not the
+4. Check each `signature_key`:
+   * An empty string now throws. Use `null` to turn signing off, or set a real key.
+   * The key that starts with `9e83e05b` now throws. The package's own config held it up to 1.0.0, and the 2.0.0 docs
+     showed it as an example, so anyone can sign URLs with it. Create a new one, as Signing under Configuration shows.
+     URLs signed with the old key stop working, including those stored in a database, an email or a cached page.
+5. Search your app for `config('glideinabox.` followed by a server setting, such as
+   `config('glideinabox.signature_key')`. **It now gives `null`, and nothing throws.** Read
+   `app(ServerDefinitions::class)->fromServerKey()->signatureKey` instead, or take the value from where your config gets it.
+6. If you never published the config, you now get the shipped settings. Images are served under `/img`, not the
    site root. An image of more than 4,000,000 pixels (2000 by 2000) is scaled down to that size, where there was no
    limit. The presets `small` and `medium` exist. Publish the config to change any of these. To keep your old URLs, set
    `'base_url' => ''`, and read the warning about it under Configuration first.
-5. If your controller extends `GlideImageController` and has its own constructor, change it to take
-   `ServerDefinitions`, `ServerFactoryInterface` and `SignatureFactoryInterface`, and pass them to the parent. The
-   `$server` and `$signatureValidation` properties are gone: build what you need from those three.
-6. If you call `setSignatureFailedCallback()`, check what your callback returns. Only `true` serves the image now.
+7. If your app's default filesystem disk is a custom one, registered with `Storage::extend()`, it must return an
+   `Illuminate\Filesystem\FilesystemAdapter`. Any other now throws `LogicException` when an image is requested.
+8. If your controller extends `GlideImageController`, the `$server` and `$signatureValidation` properties are gone. If it
+   has its own constructor, change it to take `ServerDefinitions`, `ServerFactoryInterface` and
+   `SignatureFactoryInterface`, and pass them to the parent. Build what you need from those three.
+9. If you call `setSignatureFailedCallback()`, check what your callback returns. Only `true` serves the image now.
    Before, `false` served it as well.
-7. Search your app for code that takes `League\Glide\Server`, `League\Glide\Signatures\Signature`,
-   `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` or `AmpedWeb\GlideUrl\FluentUrlBuilder` from
-   the container. The package no longer binds them. The first three now throw `BindingResolutionException`. The
-   last two do not throw: Laravel builds one with no base URL and no signature, so its URLs are wrong. Use
-   `ServerFactoryInterface` for a `Server`, `glide_url()` or `FluentUrlBuilderFactory` for a URL builder, and
-   `SignatureFactoryInterface` for a signature.
-8. Search your app for code that binds its own version of any of those five classes. **The package no longer uses it, and
-   nothing throws.** If your version refused requests, they are now served until you replace it:
-   * For `GlideSignatureValidationService` or `Signature`, bind a `SignatureFactoryInterface`. The signature it returns
-     refuses a request by throwing `League\Glide\Signatures\SignatureException`.
-   * For `Server`, bind a `ServerFactoryInterface`.
-   * For `UrlBuilder` or `FluentUrlBuilder`, bind a `SignatureFactoryInterface` if you changed how URLs are signed, or
-     your own `FluentUrlBuilderFactory` for anything else.
-9. If a class of yours extends `GlideSignatureValidationService` or implements `SignatureValidationServiceInterface`,
-   change the return type of `validate()` to `Symfony\Component\HttpFoundation\Response|true`. The old type is a fatal
-   error.
-10. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
+10. Search your app for code that takes `League\Glide\Server`, `League\Glide\Signatures\Signature`,
+    `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` or `AmpedWeb\GlideUrl\FluentUrlBuilder` from
+    the container. The package no longer binds them. The first three now throw `BindingResolutionException`. The
+    last two do not throw: Laravel builds one with no base URL and no signature, so its URLs are wrong. Use
+    `ServerFactoryInterface` for a `Server`, `glide_url()` or `FluentUrlBuilderFactory` for a URL builder, and
+    `SignatureFactoryInterface` for a signature.
+11. Search your app for code that replaces or changes any of those five classes in the container, with `bind()`,
+    `singleton()`, `instance()`, `extend()`, `resolving()` or `afterResolving()`. **The package no longer uses it, and
+    nothing throws.** If your code refused requests, they are now served until you replace it:
+    * For `GlideSignatureValidationService` or `Signature`, bind a `SignatureFactoryInterface`. The signature it returns
+      refuses a request by throwing `League\Glide\Signatures\SignatureException`.
+    * For `Server`, bind or extend `ServerFactoryInterface`.
+    * For `UrlBuilder` or `FluentUrlBuilder`, bind a `SignatureFactoryInterface` if you changed how URLs are signed, or
+      your own `FluentUrlBuilderFactory` for anything else.
+12. If a class of yours extends `GlideSignatureValidationService` or implements `SignatureValidationServiceInterface`,
+    change the return type of `validate()` to `Symfony\Component\HttpFoundation\Response|true`. The old type is a fatal
+    error.
+13. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
     cache built before the steps above holds the old settings.
