@@ -1,7 +1,8 @@
 <?php
 
-use AmpedWeb\GlideInABox\Interfaces\ServerResolverInterface;
 use AmpedWeb\GlideUrl\FluentUrlBuilder;
+use AmpedWeb\GlideInABox\Factories\FluentUrlBuilderFactory;
+use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
 
 if (!function_exists('glide_url')) {
 
@@ -11,14 +12,15 @@ if (!function_exists('glide_url')) {
      *
      * @return FluentUrlBuilder
      *
-     * @throws \AmpedWeb\GlideInABox\Exceptions\UnknownServerException When no server has that server_key.
+     * @throws UnknownServerException When no server has that server_key.
      */
-    function glide_url($path = null, ?string $server = null)
+    function glide_url($path = null, ?string $server = null): FluentUrlBuilder
     {
-        return app(ServerResolverInterface::class)
-            ->resolve($server)
-            ->fluentUrlBuilder()
+
+        return app(FluentUrlBuilderFactory::class)
+            ->fromServerKey($server)
             ->setPath($path ?? '');
+
     }
 
 }
