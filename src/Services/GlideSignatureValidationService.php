@@ -8,6 +8,7 @@ use League\Glide\Signatures\SignatureInterface;
 use AmpedWeb\GlideInABox\Interfaces\SignatureValidationServiceInterface;
 use Closure;
 use League\Glide\Signatures\SignatureException;
+use Symfony\Component\HttpFoundation\Response;
 
 class GlideSignatureValidationService implements SignatureValidationServiceInterface
 {
@@ -21,13 +22,10 @@ class GlideSignatureValidationService implements SignatureValidationServiceInter
 
 
     /**
-     * @param string                                             $path
-     * @param array<string, mixed>                               $params
-     * @param (Closure(SignatureException): (Closure|bool))|null $callback
-     *
-     * @return Closure|bool
+     * @param array<string, mixed>                     $params
+     * @param (Closure(SignatureException): mixed)|null $callback
      */
-    public function validate(string $path, array $params = [], ?Closure $callback = null): Closure | bool
+    public function validate(string $path, array $params = [], ?Closure $callback = null): Response|true
     {
 
         try {
@@ -36,8 +34,10 @@ class GlideSignatureValidationService implements SignatureValidationServiceInter
 
         } catch (SignatureException $e) {
 
-            if ($callback instanceof Closure) {
-                return $callback($e);
+            $result = $callback instanceof Closure ? $callback($e) : null;
+
+            if ($result === true || $result instanceof Response) {
+                return $result;
             }
 
             abort(403);

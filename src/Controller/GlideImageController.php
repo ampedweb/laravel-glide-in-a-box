@@ -5,8 +5,10 @@ namespace AmpedWeb\GlideInABox\Controller;
 use Closure;
 use Exception;
 use Illuminate\Routing\Controller;
+use Symfony\Component\HttpFoundation\Response;
 use AmpedWeb\GlideInABox\Support\GlideConfig;
 use League\Glide\Filesystem\FileNotFoundException;
+use League\Glide\Signatures\SignatureException;
 use AmpedWeb\GlideInABox\Support\ServerDefinition;
 use AmpedWeb\GlideInABox\Support\ServerDefinitions;
 use AmpedWeb\GlideInABox\Exceptions\UnknownServerException;
@@ -34,7 +36,8 @@ class GlideImageController extends Controller
     /**
      * No native return type: subclasses override this method, and an untyped override of a typed parent is fatal.
      *
-     * @return mixed The image response, or whatever the file-not-found callback returns.
+     * @return mixed The image response, or whatever the file-not-found callback returns, or a response from the
+     *               signature-failed callback.
      */
     public function image(string $path)
     {
@@ -60,9 +63,12 @@ class GlideImageController extends Controller
         // signature trims it and never showed the difference; an app's own signature might not.
         $signedPath = '/' . ltrim($path, '/');
 
-        //If we don't pass validation this will "abort" or call our callback if we have one
-        $this->signatureValidationFromDefinition($serverDefinition)
-             ->validate($signedPath, $params, $this->signatureFailedCallback);
+        $validated = $this->signatureValidationFromDefinition($serverDefinition)
+                          ->validate($signedPath, $params, $this->signatureFailedCallback);
+
+        if ($validated instanceof Response) {
+            return $validated;
+        }
 
         $glideServer = $this->glideServerFactory->fromServerDefinition($serverDefinition);
 
@@ -106,6 +112,10 @@ class GlideImageController extends Controller
     }
 
 
+    /**
+     * @param (Closure(SignatureException): mixed)|null $signatureFailedCallback Return true to serve the image anyway, or
+     *                                                                           a response to send. Anything else is a 403.
+     */
     public function setSignatureFailedCallback(?Closure $signatureFailedCallback = null): void
     {
         $this->signatureFailedCallback = $signatureFailedCallback;

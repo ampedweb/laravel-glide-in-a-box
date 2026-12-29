@@ -2,6 +2,7 @@
 
 namespace AmpedWeb\GlideInABox\Tests\Feature;
 
+use Illuminate\Support\Facades\Config;
 use AmpedWeb\GlideInABox\Controller\GlideImageController;
 use AmpedWeb\GlideInABox\Tests\TestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -14,18 +15,24 @@ class GlideImageControllerTest extends TestCase
     public function it_throws_a_403_when_signature_validation_fails(): void
     {
         // Arrange
+        Config::set('glideinabox.servers.0.signature_key', 'secret');
         $controller = app(GlideImageController::class);
 
-        $this->expectException(HttpException::class);
-
         // Act
-        $controller->image('foo');
+        try {
+            $controller->image('foo');
+            self::fail('An unsigned request was not refused.');
+        } catch (HttpException $e) {
+            // Assert
+            self::assertSame(403, $e->getStatusCode());
+        }
     }
 
     #[Test]
     public function it_accepts_a_callback_to_handle_failed_signature_verification(): void
     {
         // Arrange
+        Config::set('glideinabox.servers.0.signature_key', 'secret');
         $controller = app(GlideImageController::class);
         $controller->setSignatureFailedCallback(function () {return true;});
 
