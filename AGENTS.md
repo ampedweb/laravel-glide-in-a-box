@@ -25,7 +25,8 @@ vendor/bin/phpstan analyse                           # static analysis (src and 
 The checks are PHPUnit and PHPStan. PHPStan runs at level 10, the maximum, from `phpstan.neon` (the same file as in
 `ampedweb/glide-url-helper`), with no baseline and no `ignoreErrors`. Use an inline
 `@phpstan-ignore <identifier> (reason)` only in a test that deliberately breaks a declared type to prove it is
-enforced, never in `src`. No CI runs either check yet.
+enforced, never in `src`. `.github/workflows/tests.yml` runs both checks on PHP 8.4 and 8.5, for every push and pull
+request to `dev` and `main`.
 
 `phpcs`, `phpmd` and `pdepend` are in `require-dev` but have no config files in the repo. The only recorded
 invocations are commented out in `Jenkinsfile` (for example `vendor/bin/phpcs --standard=PSR2 --extensions=php src`).
@@ -202,10 +203,9 @@ Ask once per decision, and do not ask again about a decision that was answered "
 
 ## Stale material
 
-These do not reflect the current code; do not rely on them without checking:
+This does not reflect the current code; do not rely on it without checking:
 
 - `Jenkinsfile` targets PHP 7.3 to 8.0 and checks out a different fork. `composer.json` requires PHP >= 8.4.
-- `README.md` lists PHP >= 7.3 and `league/glide-laravel`, which is no longer a dependency.
 
 `docs/static-site/` is a Jekyll site (just-the-docs theme) published to GitHub Pages by
 `.github/workflows/pages.yml` on every push to `main`. `CHANGELOG.md` follows Keep a Changelog; add entries under
