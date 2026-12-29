@@ -45,6 +45,15 @@ Publish the config file:
 php artisan vendor:publish --tag=glideinabox  
 ```
 
+Create the storage link, if your app does not have it yet:
+
+```bash
+php artisan storage:link
+```
+
+By default, images are read from `public/storage`, which this command links to `storage/app/public`. Without the link,
+every image is a 404. You do not need it if you set `source` to another folder.
+
 Basic Usage
 ============  
 
