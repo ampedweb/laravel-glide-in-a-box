@@ -180,6 +180,21 @@ class ServerFactoryTest extends TestCase
     }
 
     /**
+     * Creating a missing public/storage as a plain folder stops storage:link from ever making the link.
+     */
+    public function test_a_missing_source_or_watermarks_folder_is_not_created(): void
+    {
+        $source = $this->root . '/missing-source';
+        $watermarks = $this->root . '/missing-watermarks';
+
+        $server = $this->serverFor(['source' => $source, 'watermarks' => $watermarks]);
+
+        self::assertFalse($server->sourceFileExists('photo.png'));
+        self::assertDirectoryDoesNotExist($source);
+        self::assertDirectoryDoesNotExist($watermarks);
+    }
+
+    /**
      * @param array<string, mixed> $settings
      */
     private function serverFor(array $settings, ResponseFactory $responseFactory = new ResponseFactory()): Server
