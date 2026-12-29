@@ -19,10 +19,11 @@ vendor/bin/phpunit                                   # full suite
 vendor/bin/phpunit --testsuite Feature               # one suite: Controller, Feature or Unit
 vendor/bin/phpunit --filter it_throws_a_404_by_default_when_image_not_found   # one test
 vendor/bin/phpunit tests/Unit/ResponseFactoryTest.php                          # one file
-vendor/bin/phpstan analyse                           # static analysis (src and tests, per phpstan.neon)
+vendor/bin/phpstan analyse --memory-limit=512M       # static analysis (src and tests, per phpstan.neon)
 ```
 
-The checks are PHPUnit and PHPStan. PHPStan runs at level 10, the maximum, from `phpstan.neon` (the same file as in
+The checks are PHPUnit and PHPStan. With an empty result cache PHPStan needs more than PHP's default 128M, so keep the
+`--memory-limit`. It runs at level 10, the maximum, from `phpstan.neon` (the same file as in
 `ampedweb/glide-url-helper`), with no baseline and no `ignoreErrors`. Use an inline
 `@phpstan-ignore <identifier> (reason)` only in a test that deliberately breaks a declared type to prove it is
 enforced, never in `src`. `.github/workflows/tests.yml` runs both checks on PHP 8.4 and 8.5, for every push and pull
