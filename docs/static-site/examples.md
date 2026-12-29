@@ -105,12 +105,15 @@ $image = (string)glide_url('/path/to/your/image.jpg')->cropToPosition(400, 400, 
 
 ### The basic image
 
+{% raw %}
 ```php
 {{ glide_url('/path/to/your/image.jpg')->preset('list') }}
 ```
+{% endraw %}
 
 ### Change the encoding
 
+{% raw %}
 ```php
 {{-- I want it in WebP for modern times! --}}
 {{ glide_url('/path/to/your/image.jpg')->preset('list')->webp() }}
@@ -121,6 +124,7 @@ $image = (string)glide_url('/path/to/your/image.jpg')->cropToPosition(400, 400, 
 {{-- Or as a lower quality JPEG --}}
 {{ glide_url('/path/to/your/image.jpg')->preset('list')->quality(40) }}
 ```
+{% endraw %}
 
 
 ## What happened to the `url()` method?  Can I still use it?

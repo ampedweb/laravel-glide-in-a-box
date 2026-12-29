@@ -50,7 +50,7 @@ php artisan vendor:publish --tag=glideinabox
 
 The base url "out of the box" for all glide image url requests is "/img/".  You can adjust this in the glideinabox.php config file once you have published it.
 
-Using the [`glide_url()`](/glide-url-helper) helper function should make building your image urls simple.
+Using the [`glide_url()`]({{ '/glide-url-helper' | relative_url }}) helper function should make building your image urls simple.
 
 An example using a preset as a base and then making a few alterations using the fluent methods:
 ```php
