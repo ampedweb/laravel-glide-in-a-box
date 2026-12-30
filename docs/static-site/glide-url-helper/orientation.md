@@ -9,9 +9,7 @@ nav_order: 8
 # Orientation
 {: .no_toc }
 
-See original Glide PHP orientation docs [here](https://glide.thephpleague.com/2.0/api/orientation/)
-
-All descriptions are directly quoted from the above docs.
+See original Glide PHP orientation docs [here](https://glide.thephpleague.com/4.0/api/orientation/)
 
 ---------------------
 

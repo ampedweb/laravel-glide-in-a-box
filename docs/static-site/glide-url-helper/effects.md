@@ -9,9 +9,7 @@ nav_order: 5
 # Effects
 {: .no_toc }
 
-See original Glide PHP effects docs [here](https://glide.thephpleague.com/2.0/api/effects/)
-
-All descriptions are directly quoted from the above docs.
+See original Glide PHP effects docs [here](https://glide.thephpleague.com/4.0/api/effects/)
 
 ---------------------
 
@@ -34,7 +32,7 @@ glide_url('/path/to/your_amazing_image.jpeg')->blur(5)->url()
 
 ## Pixelate
 
-Applies a pixelation effect to the image. Use values between 0 and 1000.
+Applies a pixelation effect to the image. Use values between 1 and 1000.
 
 ```php 
 glide_url('/path/to/your_amazing_image.jpeg')->pixel(5)->url()

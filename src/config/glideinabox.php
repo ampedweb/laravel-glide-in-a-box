@@ -1,7 +1,7 @@
 <?php
 
 return [
-    //'imageController' => YourImageController::class,
+    //'imageController' => \App\Http\Controllers\ImageController::class,
 
     // The route prefix. Every server shares it, because there is one route.
     'base_url' => 'img',
@@ -17,7 +17,8 @@ return [
      * its own signature_key, and keep each server's source outside the others'. A server other than the
      * default caches under <cache_path_prefix>/<server_key>.
      *
-     * A signature_key of null turns signing off for that server. An empty string is refused.
+     * A signature_key of null turns signing off for that server, so that anyone can request any version of its images.
+     * Turn it on in production. An empty string is refused.
      */
     'servers' => [
         [
@@ -26,9 +27,9 @@ return [
             'signature_key'     => null,
             'cache_path_prefix' => '.cache',
             'source'            => public_path('storage'),
-            //Example for watermarks
-            //'watermarks'             => public_path('storage/watermarks'),
-            //'watermarks_path_prefix' => '.watermarks',
+            // The prefix is a folder inside watermarks, and is '.watermarks' when left out. '' means watermarks itself.
+            //'watermarks'             => storage_path('app/watermarks'),
+            //'watermarks_path_prefix' => '',
             'max_image_size'    => 2000 * 2000,
             'presets'           => [
                 'small'  => [

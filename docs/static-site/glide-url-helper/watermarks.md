@@ -10,9 +10,7 @@ nav_order: 11
 
 {: .no_toc }
 
-See original Glide PHP watermarks docs [here](https://glide.thephpleague.com/2.0/api/watermarks/)
-
-All descriptions are directly quoted from the above docs.
+See original Glide PHP watermarks docs [here](https://glide.thephpleague.com/4.0/api/watermarks/)
 
 ---------------------
 
@@ -25,7 +23,9 @@ All descriptions are directly quoted from the above docs.
 
 ## Path
 
-Adds a watermark to the image. Must be a path to an image in the watermarks file system, as configured in your server.
+Adds a watermark to the image. The path is relative to the server's watermark folder, which you must set up first: see
+[Watermarks]({{ '/configuration' | relative_url }}#watermarks) on the configuration page. A watermark that is not found is left
+out, with no error.
 
 ```php 
 glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png')->url()
@@ -36,7 +36,7 @@ glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png'
 ## Mark Width
 
 Sets the width of the watermark in pixels, or
-using [relative dimensions](https://glide.thephpleague.com/2.0/api/relative-dimensions/).
+using [relative dimensions](https://glide.thephpleague.com/4.0/api/relative-dimensions/).
 
 ```php 
 glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png')->markWidth(100)->url()
@@ -47,7 +47,7 @@ glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png'
 ## Mark Height
 
 Sets the height of the watermark in pixels, or
-using [relative dimensions](https://glide.thephpleague.com/2.0/api/relative-dimensions/).
+using [relative dimensions](https://glide.thephpleague.com/4.0/api/relative-dimensions/).
 
 ```php 
 glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png')->markHeight(100)->url()
@@ -57,7 +57,8 @@ glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png'
 
 ## Mark Fit
 
-Sets how the watermark is fitted to its target dimensions.
+Sets how the watermark is fitted to its target dimensions. Takes a case below, or a
+[crop position]({{ '/glide-url-helper/crop' | relative_url }}#crop-position). Any other fit throws `InvalidMarkFitException`.
 
 ```php 
 use AmpedWeb\GlideUrl\Enums\Fit;
@@ -87,32 +88,23 @@ Fit::Crop //same as "crop"
 
 
 /**
- * Resizes the image to fit within the width and height boundaries without cropping or distorting the
- * image, and the remaining space is filled with the background color. The resulting image will match the
- * constraining dimensions.
- */   
-Fit::Fill 
-    
-
-/**
  * Resizes the image to fit within the width and height boundaries without cropping, distorting or
  * altering the aspect ratio, and will also not increase the size of the image if it is smaller than the
  * output size.
  */     
-Fit::Max 
-    
-    
+Fit::Max //same as "max"
+
 /**
  * Stretches the image to fit the constraining dimensions exactly. The resulting image will fill the
  * dimensions, and will not maintain the aspect ratio of the input image.
  */
-Fit::Stretch
+Fit::Stretch //same as "stretch"
 ```
 
 ## X-offset
 
 Sets how far the watermark is away from the left and right edges of the image. Set in pixels, or
-using [relative dimensions](https://glide.thephpleague.com/2.0/api/relative-dimensions/). Ignored if markpos is set to
+using [relative dimensions](https://glide.thephpleague.com/4.0/api/relative-dimensions/). Ignored if markpos is set to
 center.
 
 ```php 
@@ -124,7 +116,7 @@ glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png'
 ## Y-offset
 
 Sets how far the watermark is away from the top and bottom edges of the image. Set in pixels, or
-using [relative dimensions](https://glide.thephpleague.com/2.0/api/relative-dimensions/). Ignored if markpos is set to
+using [relative dimensions](https://glide.thephpleague.com/4.0/api/relative-dimensions/). Ignored if markpos is set to
 center.
 
 ```php 
@@ -136,7 +128,7 @@ glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png'
 ## Padding
 
 Sets how far the watermark is away from edges of the image. Basically a shortcut for using both markx and marky. Set in
-pixels, or using [relative dimensions](https://glide.thephpleague.com/2.0/api/relative-dimensions/). Ignored if markpos
+pixels, or using [relative dimensions](https://glide.thephpleague.com/4.0/api/relative-dimensions/). Ignored if markpos
 is set to center.
 
 ```php 
@@ -148,7 +140,7 @@ glide_url('/path/to/your_amazing_image.jpeg')->mark('your_amazing_watermark.png'
 ## Position
 
 Sets where the watermark is positioned. Accepts top-left, top, top-right, left, center, right, bottom-left, bottom,
-bottom-right. Default is center.
+bottom-right. Default is bottom-right.
 
 ```php 
 use AmpedWeb\GlideUrl\Enums\Position;

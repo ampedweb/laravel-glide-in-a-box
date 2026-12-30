@@ -14,6 +14,8 @@ final readonly class ServerDefinitions
 {
     private const string SERVERS_PATH = 'glideinabox.servers';
 
+    private const array TOP_LEVEL_SETTINGS = ['base_url', 'imageController', 'servers'];
+
     /**
      * @param array<string, ServerDefinition> $byKey
      */
@@ -27,6 +29,7 @@ final readonly class ServerDefinitions
     public static function fromConfig(array $glideinabox): self
     {
         self::rejectTopLevelServerSettings($glideinabox);
+        self::rejectUnknownSettings($glideinabox);
 
         return self::fromServersList($glideinabox['servers'] ?? null);
     }
@@ -46,6 +49,25 @@ final readonly class ServerDefinitions
                     . 'Only base_url and imageController are set outside that list.',
                     $setting,
                     self::SERVERS_PATH
+                ));
+            }
+        }
+    }
+
+    /**
+     * The shipped config is merged under the app's, so with 'servers' misspelt the app would get the shipped server,
+     * which does not sign.
+     *
+     * @param array<mixed> $glideinabox
+     */
+    private static function rejectUnknownSettings(array $glideinabox): void
+    {
+        foreach (array_keys($glideinabox) as $name) {
+            if (!in_array($name, self::TOP_LEVEL_SETTINGS, true)) {
+                throw new InvalidArgumentException(sprintf(
+                    'Config value glideinabox.%s is not a setting of this package. The names it can hold are: %s.',
+                    $name,
+                    implode(', ', self::TOP_LEVEL_SETTINGS)
                 ));
             }
         }

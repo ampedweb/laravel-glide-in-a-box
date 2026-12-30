@@ -8,7 +8,7 @@ nav_order: 1
 # Laravel Glide In A Box
 Out of the box solution for Glide PHP for Laravel
 {: .fs-6 .fw-300 }
-[![Latest Stable Version](https://poser.pugx.org/ampedweb/laravel-glide-in-a-box/v)](//packagist.org/packages/ampedweb/laravel-glide-in-a-box) [![License](https://poser.pugx.org/ampedweb/laravel-glide-in-a-box/license)](//packagist.org/packages/ampedweb/laravel-glide-in-a-box) ![Build](https://ci.gorle.co.uk/job/laravel-glide-in-a-box/job/master/badge/icon)
+[![Latest Stable Version](https://poser.pugx.org/ampedweb/laravel-glide-in-a-box/v)](//packagist.org/packages/ampedweb/laravel-glide-in-a-box) [![License](https://poser.pugx.org/ampedweb/laravel-glide-in-a-box/license)](//packagist.org/packages/ampedweb/laravel-glide-in-a-box)
 
 
 [View On Github](https://github.com/ampedweb/laravel-glide-in-a-box){: .btn }
@@ -31,7 +31,12 @@ Out of the box solution for Glide PHP for Laravel
 
 * Signed URLs from the [`glide_url()`]({{ '/glide-url-helper' | relative_url }}) helper function.
   Signing is off by default: set a `signature_key` to turn it on, as [Signing]({{ '/configuration' | relative_url }}#signing) describes.
-* A fluent interface for all glide image api see here: [https://glide.thephpleague.com/1.0/api/quick-reference/](https://glide.thephpleague.com/1.0/api/quick-reference/)
+* A fluent interface for the [Glide image API](https://glide.thephpleague.com/4.0/api/quick-reference/), with
+  [presets]({{ '/glide-url-helper' | relative_url }}#presets).
+* [Several image servers]({{ '/configuration' | relative_url }}#multiple-image-servers) in one app, each with its own source
+  folder, signing key and presets.
+* [Your own signature, controller, or answer to a missing image]({{ '/configuration' | relative_url }}#extension), where you
+  need one.
 
 ## Getting Started
 
@@ -82,4 +87,10 @@ use AmpedWeb\GlideUrl\Enums\Fit;
 glide_url($pathToYourImageFile)->size(200,100)->fit(Fit::Crop)->webp(50)->url();
 ```
 
-Always remember to call the `->url()` method when you are done configuring your image.
+Call `->url()` where you need a real string, for example to store the URL. In Blade you can leave it out.
+
+### Before you go live
+
+[Turn signing on]({{ '/configuration' | relative_url }}#signing). Without it, anyone can request any size and effect of every
+image, which can keep your server busy and fill its disk. Read how [the image cache]({{ '/configuration' | relative_url }}#the-image-cache) works too,
+before you replace an image under the same name.

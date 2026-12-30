@@ -13,6 +13,12 @@ use League\Flysystem\FilesystemAdapter;
 final class GlideConfig
 {
     /**
+     * SHA-256 of the signature_key the shipped config held up to 1.0.0 and the 2.0.0 documentation showed. A hash, so
+     * that the package does not publish the key again.
+     */
+    private const string PUBLISHED_KEY_HASH = '699b0221de144a5b5cd1f2719f98c5521ae1d773eabf2c949ea186d69d76d3cc';
+
+    /**
      * Without the slashes around it: each place that uses it adds the ones it needs.
      */
     public static function baseUrl(): string
@@ -33,7 +39,8 @@ final class GlideConfig
     }
 
     /**
-     * Only null turns signing off. An empty key would sign URLs with nothing secret, so it is refused.
+     * Only null turns signing off. An empty key or the published one would sign URLs with nothing secret, so both are
+     * refused.
      *
      * @param string $configPath The full config path named in the exception.
      */
@@ -44,6 +51,14 @@ final class GlideConfig
         if ($key === '') {
             throw new InvalidArgumentException(sprintf(
                 'Config value %s must not be an empty string. Use null to turn signing off.',
+                $configPath
+            ));
+        }
+
+        if ($key !== null && hash('sha256', $key) === self::PUBLISHED_KEY_HASH) {
+            throw new InvalidArgumentException(sprintf(
+                'Config value %s is the example key this package once published, so anyone can sign URLs with it. '
+                . 'Replace it with a new random key.',
                 $configPath
             ));
         }

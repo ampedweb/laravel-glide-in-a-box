@@ -214,6 +214,10 @@ class ServerDefinitionsTest extends TestCase
                 'glideinabox.servers.0.server_key',
             ],
             'server_key is empty' => [[['server_key' => '', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
+            'signature_key is the published one' => [
+                [['server_key' => 'a', 'is_default' => true, 'signature_key' => '9e83e05bbf9b5db17ac0deec3b7ce6cba983f6dc50531c7a919f28d5fb3696c3']],
+                'glideinabox.servers.0.signature_key',
+            ],
             // Glide reads a cache prefix of '0' as none, so this server could share the default server's images.
             'server_key is 0' => [[['server_key' => '0', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
             'duplicate server_key' => [
@@ -237,6 +241,44 @@ class ServerDefinitionsTest extends TestCase
 
         self::assertSame('10', $definitions->default()->key->value);
         self::assertSame('00', $definitions->fromServerKey('00')->key->value);
+    }
+
+    /**
+     * The shipped config is merged under the app's, so 'server' in place of 'servers' gave an unsigned default server.
+     */
+    #[DataProvider('unknownTopLevelNames')]
+    public function test_an_unknown_name_outside_the_servers_list_throws(int|string $name): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('glideinabox.' . $name . ' is not a setting');
+
+        ServerDefinitions::fromConfig([
+            $name => 'secret',
+            'servers' => [['server_key' => 'default', 'is_default' => true]],
+        ]);
+    }
+
+    /**
+     * @return array<string, array{int|string}>
+     */
+    public static function unknownTopLevelNames(): array
+    {
+        return [
+            'servers misspelt' => ['server'],
+            'signature_key misspelt' => ['signature_keys'],
+            'a value with no name' => [0],
+        ];
+    }
+
+    public function test_every_setting_outside_the_servers_list_is_accepted(): void
+    {
+        $definitions = ServerDefinitions::fromConfig([
+            'imageController' => 'App\\Http\\Controllers\\ImageController',
+            'base_url' => 'img',
+            'servers' => [['server_key' => 'default', 'is_default' => true]],
+        ]);
+
+        self::assertSame('default', $definitions->default()->key->value);
     }
 
     /**

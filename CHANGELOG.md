@@ -29,7 +29,7 @@ Types of changes
   builds the one signature a server uses both to sign URLs and to validate requests. Bind your own implementation to
   replace Glide's signature on every server.
 * A `LICENSE` file. Installs no longer include the tests, docs and development files.
-* `GlideConfig::signatureKeyValue()`, which reads a `signature_key` and refuses an empty one, and
+* `GlideConfig::signatureKeyValue()`, which reads a `signature_key` and refuses an empty one and the published one, and
   `ServerDefinition::settingNames()`, the names a server entry can hold.
 
 ### Changed
@@ -41,6 +41,9 @@ Types of changes
   move every setting except `base_url` and `imageController` into one `servers` entry with
   `'server_key' => 'default'` and `'is_default' => true`. URLs and cached images of that server are unchanged. An entry
   can hold only those settings: any other name, such as a misspelt one, throws too. A `base_url` there is ignored.
+* BREAKING - Any other name at the top level of `config/glideinabox.php` than `base_url`, `imageController` and `servers`
+  now throws `InvalidArgumentException` naming it. Before, it was ignored. Delete such a
+  name: moving it into a `servers` entry throws as well.
 * BREAKING - The package's own config file is now merged under the app's. An app that has not published the config
   gets the shipped settings: images are served under `/img`, where the site root was used before, `max_image_size`
   is `2000 * 2000`, where there was no limit, and the presets `small` and `medium` exist. A published config with no
@@ -80,6 +83,9 @@ Types of changes
   error. `GlideSignatureValidationService::validate()` and `SignatureValidationServiceInterface::validate()` now return
   `Symfony\Component\HttpFoundation\Response|true`, so a class of yours that overrides or implements either with
   `Closure|bool` is a fatal error until you change it.
+* BREAKING - The signing key this package published now throws `InvalidArgumentException` when a server uses it. The
+  shipped config held it up to 1.0.0, and the 2.0.0 documentation showed it as an example. Anyone can read it, so anyone
+  could sign a URL for an app that kept it. Set a new random key. URLs signed with the old one stop working.
 * A signed URL with an empty parameter added to it, such as `&h=`, now gets 403. Before, it was served.
 * BREAKING - A `signature_key` of `''` now throws `InvalidArgumentException` naming its config path; `false` is cast
   to `''` and throws too. Before, such a key signed URLs while nothing checked the signature, so a blank key in
@@ -89,6 +95,7 @@ Types of changes
 ### Fixed
 * A signed URL with an empty or space-padded value, such as `custom(['w' => ''])`, is now served. Laravel's middleware
   changes such values before the signature is checked, so it got 403. The check now uses the values as they were sent.
+* With an empty `base_url`, `/` now goes to the app's own home page. Before, the image route took it and gave a 500 error.
 * `base_url` can have slashes around it. Before, `/img` gave `//img/...` URLs, and `img/` gave 403 when signing was on.
 * `glide_url()` accepts the absolute URLs that `Storage::disk('public')->url()` gives.
 * An image request no longer creates a missing `source` or `watermarks` folder. A `public/storage` made that way stopped
@@ -103,8 +110,9 @@ Types of changes
   `bootstrap/cache/services.php` keeps treating the provider as deferred until it is rebuilt.
 
 ### Removed
-* BREAKING - An app's own binding of any of the five classes below no longer has any effect, and nothing throws. If yours
-  refused requests, they are served until you replace it: see "Upgrading from 2.x" in the README.
+* BREAKING - An app's own binding of any of the five classes below no longer has any effect, and nothing throws. The same
+  goes for `extend()` and `resolving()` on them. If yours refused requests, they are served until you replace it: see
+  "Upgrading from 2.x" in the README.
 * BREAKING - The container bindings for `League\Glide\Server`, `League\Glide\Signatures\Signature`,
   `GlideSignatureValidationService`, `League\Glide\Urls\UrlBuilder` and `AmpedWeb\GlideUrl\FluentUrlBuilder`. Each
   described the default server only. Use `ServerFactoryInterface` for a `Server` and `glide_url()` or
@@ -122,7 +130,6 @@ Types of changes
 
 ### Removed
 * GlideServerServiceProvider - functionality now in central package service provider.
-* SignatureServiceProvider - functionality now in central package service provider.
 * SignatureServiceProvider - functionality now in central package service provider.
 * Dev dependency `sebastian/phpcpd`, which is abandoned.
 

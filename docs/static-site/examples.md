@@ -10,7 +10,7 @@ nav_order: 4
 ## Using a preset
 
 ```php
-/// Presets live in a server's 'presets' array in config/glideinabox.php
+// Presets live in a server's 'presets' array in config/glideinabox.php
 
 $presets = [
     'list' => [
@@ -127,20 +127,7 @@ $image = (string)glide_url('/path/to/your/image.jpg')->cropToPosition(400, 400, 
 {% endraw %}
 
 
-## What happened to the `url()` method?  Can I still use it?
+## Do I need to call `url()`?
 
-As of version 0.4.0, FluentUrlBuilder has been made "stringable" by implementing `__toString()`.
-What this means is that you can cast to `(string)` or `print` an instance instead of needing to 
-call `url()`.
-
-### Why?  Why have you done this?!
-
-It has always felt clunky to have to call `url()` to get the URL - a pain point in an otherwise
-pleasant experience.  As the primary purpose of this package is to provide a pleasant interface
-over Glide, we thought that this needed to be improved.
-
-### Does this break backwards compatibility?
-
-No.  The `url()` method is still available.
-
-So don't worry - you don't need to change any of your existing code (unless you want to).
+Only where you need a real string, for example to store the URL or to encode it as JSON. Blade, `print` and a `(string)` cast
+turn the builder into its URL by themselves.
