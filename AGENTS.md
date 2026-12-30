@@ -53,10 +53,11 @@ level only, so an app's `servers` list replaces the shipped one whole.
 
 The config defines image servers in a `servers` list, the only accepted shape. `src/Support/ServerDefinitions.php`
 reads the whole `glideinabox` config into one `ServerDefinition` per entry (exactly one `is_default`, keys checked by
-`ServerKey`). Only `base_url` and `imageController` are set outside the list; `base_url` is read through
+`ServerKey`). Only `base_url` and `controller` are set outside the list; `base_url` is read through
 `GlideConfig::baseUrl()`. Any name in `ServerDefinition::settingNames()` found outside the list throws
 `InvalidArgumentException`, because it reaches no server and ignoring it once left signing off unnoticed. For the same
 reason, any other name throws too, in an entry or outside the list, except a `base_url` in an entry, which is ignored.
+`imageController`, the 2.x name of `controller`, has a message of its own, so that nobody deletes it.
 `signature_key`, `source`, `watermarks` and `cache_path_prefix` are coerced by `GlideConfig::nullableString()`,
 `signatureKeyValue()` and `watermarksValue()`: `null` gives the default (except `cache_path_prefix`, where only a
 missing key gives `.cache` and `null` means no prefix), any other scalar becomes a string as PHP's coercion did before
@@ -78,7 +79,7 @@ default caches under `<cache_path_prefix>/<server_key>`, because Glide's cache k
 Request flow for `GET /{base_url}/{path}`:
 
 1. `src/routes/web.php` registers the route `glideinabox.image`. The controller class comes from
-   `config('glideinabox.imageController')`, defaulting to `GlideImageController`. Users extend that controller rather
+   `config('glideinabox.controller')`, defaulting to `GlideImageController`. Users extend that controller rather
    than replace it.
 2. `GlideImageController::image()` prefixes the path with `base_url` and removes the `server` query parameter, which
    `glide_url()` adds after signing. It asks `ServerDefinitions` for the requested server: a missing or empty `server`

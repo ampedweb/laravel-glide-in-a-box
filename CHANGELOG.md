@@ -38,12 +38,15 @@ Types of changes
   `watermarks_path_prefix`, `cache_path_prefix`, `defaults`, `presets`, `driver`, `group_cache_in_folders` or
   `max_image_size`) now throws
   `InvalidArgumentException` naming it, the first time an image is requested or `glide_url()` is called. To upgrade,
-  move every setting except `base_url` and `imageController` into one `servers` entry with
+  move every setting except `base_url` and `imageController` (now `controller`) into one `servers` entry with
   `'server_key' => 'default'` and `'is_default' => true`. URLs and cached images of that server are unchanged. An entry
   can hold only those settings: any other name, such as a misspelt one, throws too. A `base_url` there is ignored.
-* BREAKING - Any other name at the top level of `config/glideinabox.php` than `base_url`, `imageController` and `servers`
-  now throws `InvalidArgumentException` naming it. Before, it was ignored. Delete such a
-  name: moving it into a `servers` entry throws as well.
+* BREAKING - The `imageController` setting is now called `controller`. The old name throws `InvalidArgumentException` naming
+  the new one, the first time an image is requested or `glide_url()` is called. Rename it and do not delete it: without it,
+  the package's own controller serves the images, and any access checks in yours are skipped.
+* BREAKING - Any other name at the top level of `config/glideinabox.php` than `base_url`, `controller` and `servers` now
+  throws `InvalidArgumentException` naming it. Before, it was ignored. Delete such a name, except `imageController`, which
+  you rename. Moving it into a `servers` entry throws as well.
 * BREAKING - The package's own config file is now merged under the app's. An app that has not published the config
   gets the shipped settings: images are served under `/img`, where the site root was used before, `max_image_size`
   is `2000 * 2000`, where there was no limit, and the presets `small` and `medium` exist. A published config with no
