@@ -137,7 +137,9 @@ class SignedQueryTest extends ImageTestCase
         $queryString = (string) parse_url($url, PHP_URL_QUERY);
         parse_str(str_replace('&0', '', $queryString), $named);
         $request = Request::create((string) parse_url($url, PHP_URL_PATH));
-        $request->query->replace([...$named, ...$added]);
+        foreach ([...$named, ...$added] as $name => $value) {
+            $request->query->set((string) $name, $value);
+        }
         $request->server->set('QUERY_STRING', $added === [] ? $queryString : $queryString . '&' . http_build_query($added));
 
         return TestResponse::fromBaseResponse(app(Kernel::class)->handle($request));
