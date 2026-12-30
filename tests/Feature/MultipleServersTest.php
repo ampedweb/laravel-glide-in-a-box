@@ -137,6 +137,31 @@ class MultipleServersTest extends ImageTestCase
         self::assertSame('not found: ' . UnknownServerException::class, $result);
     }
 
+    public function test_an_unknown_server_cannot_start_a_line_of_its_own_in_a_log_the_callback_writes(): void
+    {
+        $log = storage_path('logs/unknown-server.log');
+        Config::set('logging.default', 'single');
+        Config::set('logging.channels.single', ['driver' => 'single', 'path' => $log]);
+        $this->app?->afterResolving(
+            GlideImageController::class,
+            static fn (GlideImageController $controller) => $controller->setFileNotFoundCallback(static function (\Throwable $e) {
+                report($e);
+
+                return response('', 404);
+            })
+        );
+
+        try {
+            $this->get('/cat.png?server=' . rawurlencode("x\nproduction.ERROR: forged"))->assertNotFound();
+
+            $written = (string) file_get_contents($log);
+            self::assertStringContainsString('production.ERROR: forged', $written);
+            self::assertDoesNotMatchRegularExpression('/^production\.ERROR: forged/m', $written);
+        } finally {
+            @unlink($log);
+        }
+    }
+
     public function test_a_server_parameter_that_is_not_a_string_goes_to_the_callback_saying_so(): void
     {
         request()->query->set('server', ['x']);
