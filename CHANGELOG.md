@@ -65,8 +65,9 @@ Types of changes
   callback). Before, Glide ignored the parameter: the image was served with signing off. With signing on, the request got
   403 when `server` was added to a signed URL.
 * BREAKING - `server` is now the package's own query parameter. A URL that an app made with a `server` parameter of its own,
-  for example with `custom()`, was served before, signed or not. It now gives 404, or 403 when it is signed and names the
-  default server. Use another name, and create stored URLs again.
+  for example with `custom()`, was served before, signed or not. It now gives 404, or 403 when it is signed and names one of
+  the app's servers. An unsigned one that names a server is served from that server. Use another name, and create stored
+  URLs again.
 * With signing on, a signed URL with `server=` (empty) or `server=<default server_key>` appended is now served.
   Before, it got 403.
 * Glide's `base_url` now comes from the same value as the route prefix.

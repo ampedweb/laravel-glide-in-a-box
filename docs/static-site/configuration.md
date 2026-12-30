@@ -221,8 +221,8 @@ The rules:
   `cache_path_prefix`. The default server uses its `cache_path_prefix` as it is.
 * Two servers with the same cache folder would serve each other's images, so that throws `InvalidArgumentException` naming
   both. It happens when the default server's prefix is another server's folder, such as `.cache/avatars` beside a server
-  `avatars` on `.cache`. It also happens when two keys differ only in case, such as `Avatars` and `avatars`, because disks on
-  macOS and Windows ignore case by default.
+  `avatars` on `.cache`. It also happens when two servers share a prefix, neither is the default, and their keys differ only
+  in case, such as `Avatars` and `avatars`, because disks on macOS and Windows ignore case by default.
 * A request for an unknown `server` returns 404, or calls your file-not-found callback.
   `glide_url($path, 'unknown')` throws `AmpedWeb\GlideInABox\Exceptions\UnknownServerException`.
 * `server` is the package's own parameter name. Do not add one of yours to a URL, for example with `custom()`: the request
@@ -520,8 +520,8 @@ change to its methods, under 3.0.0 and 4.0.0.
     change the return type of `validate()` to `Symfony\Component\HttpFoundation\Response|true`. The old type is a fatal
     error.
 13. If your app adds a parameter of its own called `server` to image URLs, for example with `custom()`, give it another name.
-    2.x ignored it. Now it names an image server, so such a URL gives a 404 or a 403. Create stored ones again with the new
-    name.
+    2.x ignored it. Now it names an image server, so such a URL gives a 404, or a 403 if it is signed. Only an unsigned URL
+    that happens to name one of your servers still gives an image. Create stored URLs again with the new name.
 14. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
     cache built before the steps above holds the old settings. If you cached routes on the new version before you renamed
     `imageController`, the package's own controller serves the images until you rebuild them, and nothing throws.
