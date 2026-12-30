@@ -1,14 +1,14 @@
 <?php
 
 return [
-    //'imageController' => \App\Http\Controllers\ImageController::class,
+    //'controller' => \App\Http\Controllers\ImageController::class,
 
     // The route prefix. Every server shares it, because there is one route.
     'base_url' => 'img',
 
     /*
-     * The image servers. Each entry holds all of its own settings; only base_url and imageController are set
-     * outside this list.
+     * The image servers. Each entry holds all of its own settings; only base_url and controller are set outside
+     * this list.
      *
      * Exactly one entry must have 'is_default' => true. A server_key can contain only letters, digits, '-' and
      * '_', and cannot be '0'. A setting the package does not know is refused.

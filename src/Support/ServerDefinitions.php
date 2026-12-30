@@ -14,7 +14,7 @@ final readonly class ServerDefinitions
 {
     private const string SERVERS_PATH = 'glideinabox.servers';
 
-    private const array TOP_LEVEL_SETTINGS = ['base_url', 'imageController', 'servers'];
+    private const array TOP_LEVEL_SETTINGS = ['base_url', 'controller', 'servers'];
 
     /**
      * @param array<string, ServerDefinition> $byKey
@@ -29,6 +29,7 @@ final readonly class ServerDefinitions
     public static function fromConfig(array $glideinabox): self
     {
         self::rejectTopLevelServerSettings($glideinabox);
+        self::rejectRenamedController($glideinabox);
         self::rejectUnknownSettings($glideinabox);
 
         return self::fromServersList($glideinabox['servers'] ?? null);
@@ -46,11 +47,27 @@ final readonly class ServerDefinitions
             if (array_key_exists($setting, $glideinabox)) {
                 throw new InvalidArgumentException(sprintf(
                     'Config value glideinabox.%s is a server setting: move it into an entry of %s. '
-                    . 'Only base_url and imageController are set outside that list.',
+                    . 'Only base_url and controller are set outside that list.',
                     $setting,
                     self::SERVERS_PATH
                 ));
             }
+        }
+    }
+
+    /**
+     * As an unknown name it would be refused too, but with a message that invites deleting it. Without it, the package's
+     * own controller serves the images, and any access checks in the app's are skipped.
+     *
+     * @param array<mixed> $glideinabox
+     */
+    private static function rejectRenamedController(array $glideinabox): void
+    {
+        if (array_key_exists('imageController', $glideinabox)) {
+            throw new InvalidArgumentException(
+                'Config value glideinabox.imageController is now called glideinabox.controller. '
+                . 'Rename it and keep its value.'
+            );
         }
     }
 

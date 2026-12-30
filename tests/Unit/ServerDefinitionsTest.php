@@ -270,10 +270,24 @@ class ServerDefinitionsTest extends TestCase
         ];
     }
 
+    /**
+     * The message for an unknown name would lead an app to delete the setting, and with it the app's own controller.
+     */
+    public function test_the_2x_name_of_the_controller_setting_throws_naming_the_new_one(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('glideinabox.imageController is now called glideinabox.controller');
+
+        ServerDefinitions::fromConfig([
+            'imageController' => 'App\\Http\\Controllers\\ImageController',
+            'servers' => [['server_key' => 'default', 'is_default' => true]],
+        ]);
+    }
+
     public function test_every_setting_outside_the_servers_list_is_accepted(): void
     {
         $definitions = ServerDefinitions::fromConfig([
-            'imageController' => 'App\\Http\\Controllers\\ImageController',
+            'controller' => 'App\\Http\\Controllers\\ImageController',
             'base_url' => 'img',
             'servers' => [['server_key' => 'default', 'is_default' => true]],
         ]);

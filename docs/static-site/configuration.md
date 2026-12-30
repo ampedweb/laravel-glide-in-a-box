@@ -31,7 +31,7 @@ php artisan vendor:publish --tag=glideinabox
 
 ```php
 return [
-    //'imageController' => \App\Http\Controllers\ImageController::class,
+    //'controller' => \App\Http\Controllers\ImageController::class,
     'base_url' => 'img',
 
     'servers' => [
@@ -393,8 +393,11 @@ class ImageController extends GlideImageController
 ```
 
 ```php
-'imageController' => \App\Http\Controllers\ImageController::class,
+'controller' => \App\Http\Controllers\ImageController::class,
 ```
+
+Set it in the config file. The image route reads it once, when the package boots, so a later `config()` call has no effect and
+the package's own controller serves the images.
 
 The controller's constructor takes `ServerDefinitions`, `ServerFactoryInterface` and `SignatureFactoryInterface`. If your
 controller has its own constructor, pass all three to `parent::__construct()`.
@@ -466,10 +469,12 @@ change to its methods, under 3.0.0 and 4.0.0.
 3. Move your server settings into the `servers` list. In 2.x they sat at the top level of
    `config/glideinabox.php`. Add a `servers` list holding one entry with `'server_key' => 'default'` and
    `'is_default' => true`, and move every setting except `base_url` and `imageController` into that entry. Until you
-   do, the first image request or `glide_url()` call throws `InvalidArgumentException` naming the setting to move. A
-   name the package does not know throws too, wherever it is: delete it. The URLs and cached images of that server do
-   not change, unless your config has no `base_url`. Then add `'base_url' => ''`, or the images move to `/img` and nothing
-   throws.
+   do, the first image request or `glide_url()` call throws `InvalidArgumentException` naming the setting to move. The
+   URLs and cached images of that server do not change, unless your config has no `base_url`. Then add `'base_url' => ''`,
+   or the images move to `/img` and nothing throws.
+   * If you set `imageController`, rename it to `controller`. **Do not delete it.** Without it the package's own controller
+     serves the images, so any access checks in yours are skipped and nothing throws.
+   * Any other name the package does not know throws too, wherever it is: delete it.
 4. Check each `signature_key`:
    * An empty string now throws. Use `null` to turn signing off, or set a real key.
    * The key that starts with `9e83e05b` now throws. The package's own config held it up to 1.0.0, and the 2.0.0 docs
@@ -510,4 +515,5 @@ change to its methods, under 3.0.0 and 4.0.0.
     change the return type of `validate()` to `Symfony\Component\HttpFoundation\Response|true`. The old type is a fatal
     error.
 13. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
-    cache built before the steps above holds the old settings.
+    cache built before the steps above holds the old settings. If you cached routes on the new version before you renamed
+    `imageController`, the package's own controller serves the images until you rebuild them, and nothing throws.
