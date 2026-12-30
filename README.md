@@ -337,8 +337,8 @@ Upgrading from 2.x
     change the return type of `validate()` to `Symfony\Component\HttpFoundation\Response|true`. The old type is a fatal
     error.
 13. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
-    cache built before the steps above holds the old settings.
-    A route cache built before you renamed `imageController` still uses the package's own controller, and nothing throws.
+    cache built before the steps above holds the old settings. If you cached routes on the new version before you renamed
+    `imageController`, the package's own controller serves the images until you rebuild them, and nothing throws.
 
 Running Tests:
 --------  
