@@ -29,7 +29,8 @@ github_username:  ampedweb
 color_scheme: amped
 
 # Build settings
-remote_theme: pmarsceill/just-the-docs
+# Without a version, every deploy takes the newest unreleased code from the main branch of the theme.
+remote_theme: just-the-docs/just-the-docs@v0.12.0
 #theme: "just-the-docs"
 plugins:
   - jekyll-feed
