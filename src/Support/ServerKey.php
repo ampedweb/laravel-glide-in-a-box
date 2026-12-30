@@ -21,7 +21,7 @@ final readonly class ServerKey
      */
     public static function fromConfig(string $configPath, mixed $value): self
     {
-        if (!is_string($value) || preg_match('/^[A-Za-z0-9_-]+$/', $value) !== 1) {
+        if (!is_string($value) || preg_match('/^[A-Za-z0-9_-]+$/D', $value) !== 1) {
             throw new InvalidArgumentException(sprintf(
                 "Config value %s must contain only letters, digits, '-' and '_', %s given.",
                 $configPath,

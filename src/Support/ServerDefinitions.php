@@ -114,7 +114,37 @@ final readonly class ServerDefinitions
             $byKey[$definition->key->value] = $definition;
         }
 
-        return new self($byKey, self::onlyDefault($byKey));
+        $default = self::onlyDefault($byKey);
+        self::rejectSharedCacheFolders($byKey);
+
+        return new self($byKey, $default);
+    }
+
+    /**
+     * Glide's cache key leaves out the source, so servers with one folder would serve each other's images.
+     *
+     * @param array<string, ServerDefinition> $byKey
+     */
+    private static function rejectSharedCacheFolders(array $byKey): void
+    {
+        $serverKeys = [];
+        foreach ($byKey as $definition) {
+            $folder = $definition->comparableCacheFolder();
+            if ($folder === null) {
+                continue;
+            }
+            if (isset($serverKeys[$folder])) {
+                throw new InvalidArgumentException(sprintf(
+                    "Config value %s gives '%s' and '%s' the same cache folder, '%s', so they would serve each other's "
+                    . 'images. Change the cache_path_prefix of one.',
+                    self::SERVERS_PATH,
+                    $serverKeys[$folder],
+                    $definition->key->value,
+                    $definition->cachePathPrefix()
+                ));
+            }
+            $serverKeys[$folder] = $definition->key->value;
+        }
     }
 
     private static function definitionAt(int $index, mixed $server): ServerDefinition
