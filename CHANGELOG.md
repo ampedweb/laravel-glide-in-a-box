@@ -16,6 +16,8 @@ Types of changes
 
 ## [Unreleased]
 
+## 3.0.0 - 2026-12-30
+
 ### Added
 * Multiple image servers: a `servers` list in `config/glideinabox.php`, each entry keyed by `server_key` with
   exactly one `is_default`. `glide_url($path, $serverKey)` builds a URL for a named server, and requests pick their
