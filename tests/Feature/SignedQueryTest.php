@@ -111,6 +111,21 @@ class SignedQueryTest extends ImageTestCase
     }
 
     /**
+     * PHP warns about such a value only with display_errors off, as Laravel sets it outside tests, and Laravel turns the
+     * warning into an exception. PHP drops the value, so the image is still the signed one.
+     */
+    public function test_a_value_nested_deeper_than_php_reads_is_not_an_error(): void
+    {
+        $displayErrors = (string) ini_set('display_errors', '0');
+
+        try {
+            self::assertSame(9, $this->widthOf(glide_url('cat.png')->custom(['w' => 9]) . '&x' . str_repeat('[a]', 70) . '=1'));
+        } finally {
+            ini_set('display_errors', $displayErrors);
+        }
+    }
+
+    /**
      * A request as a server would give it that does not limit the query to max_input_vars. PHP itself always does.
      *
      * @param array<string, string> $added Values after those in the URL.

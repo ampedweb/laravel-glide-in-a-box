@@ -98,7 +98,8 @@ class GlideImageController extends Controller
             return $params;
         }
 
-        parse_str($queryString, $sent);
+        // PHP warns when it drops a value nested too deep, and Laravel makes that an exception, so a visitor could cause a 500.
+        @parse_str($queryString, $sent);
 
         return array_replace($params, array_intersect_key($sent, $params));
     }
@@ -108,7 +109,8 @@ class GlideImageController extends Controller
         $separators = str_split((string) ini_get('arg_separator.input'));
         $separatorCount = strlen($queryString) - strlen(str_replace($separators, '', $queryString));
 
-        return $separatorCount + 1 > ini_parse_quantity((string) ini_get('max_input_vars'));
+        // PHP has already warned at startup about a value it cannot read whole. Repeated here, it would fail every request.
+        return $separatorCount + 1 > @ini_parse_quantity((string) ini_get('max_input_vars'));
     }
 
     private function signatureValidationFromDefinition(ServerDefinition $serverDefinition): SignatureValidationServiceInterface
