@@ -6,6 +6,8 @@ namespace AmpedWeb\GlideInABox\Support;
 
 use InvalidArgumentException;
 use League\Flysystem\FilesystemAdapter;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\WhitespacePathNormalizer;
 
 /**
  * One image server's settings, read from a glideinabox config entry.
@@ -125,6 +127,21 @@ final readonly class ServerDefinition
         $prefix = rtrim($this->configuredCachePathPrefix ?? '', '/');
 
         return $prefix === '' ? $this->key->value : $prefix . '/' . $this->key->value;
+    }
+
+    /**
+     * The cache folder in one spelling, to compare with another server's. In lower case, because disks on macOS and
+     * Windows ignore case by default.
+     *
+     * @return string|null Null for a path Flysystem refuses. Nothing can be cached there, so it is shared with nobody.
+     */
+    public function comparableCacheFolder(): ?string
+    {
+        try {
+            return mb_strtolower((new WhitespacePathNormalizer())->normalizePath($this->cachePathPrefix() ?? ''));
+        } catch (FilesystemException) {
+            return null;
+        }
     }
 
     /**

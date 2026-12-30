@@ -84,6 +84,9 @@ class GlideImageController extends Controller
      * signature was made from the values in the URL. Only the check needs those: the image is made from the changed ones,
      * so a limit an app's middleware sets is kept.
      *
+     * PHP reads no more than max_input_vars of the values in the URL. If the web server gave the request more, a value past
+     * that limit would reach the image unchecked, so the check then gets the values the image is made from.
+     *
      * @param array<string, mixed> $params
      *
      * @return array<string, mixed>
@@ -91,10 +94,23 @@ class GlideImageController extends Controller
     private function asSent(array $params): array
     {
         $queryString = request()->server->get('QUERY_STRING');
-        // Past max_input_vars this warns, which Laravel turns into an exception. The check then fails, as it should.
-        @parse_str(is_string($queryString) ? $queryString : '', $sent);
+        if (!is_string($queryString) || self::holdsMoreValuesThanPhpReads($queryString)) {
+            return $params;
+        }
+
+        // PHP warns when it drops a value nested too deep, and Laravel makes that an exception, so a visitor could cause a 500.
+        @parse_str($queryString, $sent);
 
         return array_replace($params, array_intersect_key($sent, $params));
+    }
+
+    private static function holdsMoreValuesThanPhpReads(string $queryString): bool
+    {
+        $separators = str_split((string) ini_get('arg_separator.input'));
+        $separatorCount = strlen($queryString) - strlen(str_replace($separators, '', $queryString));
+
+        // PHP has already warned at startup about a value it cannot read whole. Repeated here, it would fail every request.
+        return $separatorCount + 1 > @ini_parse_quantity((string) ini_get('max_input_vars'));
     }
 
     private function signatureValidationFromDefinition(ServerDefinition $serverDefinition): SignatureValidationServiceInterface

@@ -213,6 +213,10 @@ class ServerDefinitionsTest extends TestCase
                 [['server_key' => '../x', 'is_default' => true]],
                 'glideinabox.servers.0.server_key',
             ],
+            'server_key ends in a line break' => [
+                [['server_key' => "files\n", 'is_default' => true]],
+                'glideinabox.servers.0.server_key',
+            ],
             'server_key is empty' => [[['server_key' => '', 'is_default' => true]], 'glideinabox.servers.0.server_key'],
             'signature_key is the published one' => [
                 [['server_key' => 'a', 'is_default' => true, 'signature_key' => '9e83e05bbf9b5db17ac0deec3b7ce6cba983f6dc50531c7a919f28d5fb3696c3']],
@@ -230,6 +234,74 @@ class ServerDefinitionsTest extends TestCase
                 'glideinabox.servers',
             ],
             'an empty list' => [[], 'glideinabox.servers'],
+        ];
+    }
+
+    /**
+     * Glide's cache key leaves out the source, so with one folder each server gave the other's image of the same name.
+     */
+    #[DataProvider('sharedCacheFolders')]
+    public function test_two_servers_with_the_same_cache_folder_throw_naming_both(string $first, string $second, mixed $servers): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("glideinabox.servers gives '$first' and '$second' the same cache folder");
+
+        ServerDefinitions::fromConfig(['servers' => $servers]);
+    }
+
+    /**
+     * @return array<string, array{string, string, mixed}>
+     */
+    public static function sharedCacheFolders(): array
+    {
+        return [
+            "the default server's prefix is the other's folder" => ['main', 'other', self::mainBesideOther('.cache/other', '.cache')],
+            'the same folder spelt another way' => ['main', 'other', self::mainBesideOther('.cache/./other/', '.cache')],
+            'the same folder with a backslash' => ['main', 'other', self::mainBesideOther('.cache\\other', '.cache')],
+            'the other server has no prefix' => ['main', 'other', self::mainBesideOther('other', null)],
+            // Disks on macOS and Windows ignore case by default.
+            'the same folder in another case' => ['main', 'other', self::mainBesideOther('.CACHE/Other', '.cache')],
+            'server keys that differ only in case' => ['Thumbs', 'thumbs', [
+                ['server_key' => 'main', 'is_default' => true],
+                ['server_key' => 'Thumbs'],
+                ['server_key' => 'thumbs'],
+            ]],
+        ];
+    }
+
+    #[DataProvider('separateCacheFolders')]
+    public function test_servers_with_separate_cache_folders_are_accepted(mixed $servers): void
+    {
+        self::assertSame('main', ServerDefinitions::fromConfig(['servers' => $servers])->default()->key->value);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function separateCacheFolders(): array
+    {
+        return [
+            'one prefix' => [self::mainBesideOther('.cache', '.cache')],
+            'no prefixes' => [self::mainBesideOther(null, null)],
+            'empty prefixes' => [self::mainBesideOther('', '')],
+            // It gives no images, but the other server's still work.
+            'a prefix no disk accepts' => [self::mainBesideOther('../x', '.cache')],
+            'two prefixes no disk accepts' => [self::mainBesideOther('../x/other', '../x')],
+            "a key like the default server's" => [[
+                ['server_key' => 'main', 'is_default' => true],
+                ['server_key' => 'Main'],
+            ]],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function mainBesideOther(?string $mainPrefix, ?string $otherPrefix): array
+    {
+        return [
+            ['server_key' => 'main', 'is_default' => true, 'cache_path_prefix' => $mainPrefix],
+            ['server_key' => 'other', 'cache_path_prefix' => $otherPrefix],
         ];
     }
 

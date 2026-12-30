@@ -217,12 +217,16 @@ The rules:
   `server` parameter, use it.
 * A `server_key` can contain only letters, digits, `-` and `_`, and cannot be `0` alone.
 * Each entry holds all of its own settings. A `base_url` inside an entry is ignored: Glide gets the shared one.
-* A server other than the default caches under `<cache_path_prefix>/<server_key>`, so servers that share a
-  `cache_path_prefix` never serve each other's cached images. The default server uses its `cache_path_prefix` as it
-  is, so do not give the default server a prefix of the form `<another server's prefix>/<that server's key>`, such as
-  `.cache/avatars` beside a server `avatars` on `.cache`, because the two then share cached images.
+* A server other than the default caches under `<cache_path_prefix>/<server_key>`, so servers can share a
+  `cache_path_prefix`. The default server uses its `cache_path_prefix` as it is.
+* Two servers with the same cache folder would serve each other's images, so that throws `InvalidArgumentException` naming
+  both. It happens when the default server's prefix is another server's folder, such as `.cache/avatars` beside a server
+  `avatars` on `.cache`. It also happens when two servers share a prefix, neither is the default, and their keys differ only
+  in case, such as `Avatars` and `avatars`, because disks on macOS and Windows ignore case by default.
 * A request for an unknown `server` returns 404, or calls your file-not-found callback.
   `glide_url($path, 'unknown')` throws `AmpedWeb\GlideInABox\Exceptions\UnknownServerException`.
+* `server` is the package's own parameter name. Do not add one of yours to a URL, for example with `custom()`: the request
+  looks for an image server of that name, or fails the signature check.
 
 The `server` parameter is added after the URL is signed, so it is not part of the signature. Give each server its own
 `signature_key`: if two servers share a key, a signed URL for one also works for the other by changing `server=`. An
@@ -336,7 +340,10 @@ Upgrading from 2.x
 12. If a class of yours extends `GlideSignatureValidationService` or implements `SignatureValidationServiceInterface`,
     change the return type of `validate()` to `Symfony\Component\HttpFoundation\Response|true`. The old type is a fatal
     error.
-13. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
+13. If your app adds a parameter of its own called `server` to image URLs, for example with `custom()`, give it another name.
+    2.x ignored it. Now it names an image server, so such a URL gives a 404, or a 403 if it is signed. Only an unsigned URL
+    that happens to name one of your servers still gives an image. Create stored URLs again with the new name.
+14. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
     cache built before the steps above holds the old settings. If you cached routes on the new version before you renamed
     `imageController`, the package's own controller serves the images until you rebuild them, and nothing throws.
 
