@@ -6,10 +6,13 @@ namespace AmpedWeb\GlideInABox\Tests\Feature;
 
 use AmpedWeb\GlideInABox\Tests\ImageTestCase;
 use Closure;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Middleware changes the query before the controller reads it: Laravel's own trims values and turns empty ones into
@@ -86,6 +89,43 @@ class SignedQueryTest extends ImageTestCase
         $extra = http_build_query(array_fill_keys(array_map(static fn (int $n): string => "x$n", range(1, 1100)), '1'));
 
         $this->get(glide_url('cat.png')->custom(['w' => 9]) . '&' . $extra)->assertForbidden();
+    }
+
+    /**
+     * PHP reads only the first max_input_vars values, so the check saw the signed width and the image got the later one.
+     */
+    public function test_a_width_added_after_more_values_than_php_reads_is_refused_when_the_server_reads_them_all(): void
+    {
+        $url = glide_url('cat.png')->custom(['w' => 9]) . str_repeat('&0', 1000);
+
+        $this->getReadInFull($url, ['w' => '30'])->assertForbidden();
+    }
+
+    public function test_a_signed_url_followed_by_more_unnamed_values_than_php_reads_is_served_as_signed(): void
+    {
+        $url = glide_url('cat.png')->custom(['w' => 9]) . str_repeat('&0', 1000);
+
+        $size = getimagesizefromstring($this->getReadInFull($url)->assertOk()->streamedContent());
+
+        self::assertSame(9, $size === false ? null : $size[0]);
+    }
+
+    /**
+     * A request as a server would give it that does not limit the query to max_input_vars. PHP itself always does.
+     *
+     * @param array<string, string> $added Values after those in the URL.
+     *
+     * @return TestResponse<Response>
+     */
+    private function getReadInFull(string $url, array $added = []): TestResponse
+    {
+        $queryString = (string) parse_url($url, PHP_URL_QUERY);
+        parse_str(str_replace('&0', '', $queryString), $named);
+        $request = Request::create((string) parse_url($url, PHP_URL_PATH));
+        $request->query->replace([...$named, ...$added]);
+        $request->server->set('QUERY_STRING', $added === [] ? $queryString : $queryString . '&' . http_build_query($added));
+
+        return TestResponse::fromBaseResponse(app(Kernel::class)->handle($request));
     }
 
     /**
