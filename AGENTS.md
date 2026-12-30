@@ -73,7 +73,8 @@ singleton that can outlive a request, so it takes a closure giving the `Response
 request. It never creates a missing `source` or `watermarks` folder. It takes the cache disk in its constructor, so an unusable disk fails when the controller is built.
 `src/Factories/FluentUrlBuilderFactory.php` gives a new `FluentUrlBuilder` on every call, because that builder keeps the
 path and parameters it is given. It has no cache disk, so `glide_url()` never needs one. A server other than the
-default caches under `<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root.
+default caches under `<cache_path_prefix>/<server_key>`, because Glide's cache key leaves out the source root. For the same
+reason `ServerDefinitions` refuses two servers with one cache folder, compared without case after Flysystem's path clean-up.
 `docs/adr/0003-separate-factories-per-concern.md` records why, and supersedes ADR 0002.
 
 Request flow for `GET /{base_url}/{path}`:
@@ -90,7 +91,8 @@ Request flow for `GET /{base_url}/{path}`:
    callback if set, otherwise `abort(403)`. The callback serves the image only by returning `true`; a response it
    returns is sent, and anything else is a 403 (`docs/adr/0004-only-true-serves-a-badly-signed-image.md`). The
    signature is checked against the values in `QUERY_STRING`, because middleware such as Laravel's `TrimStrings` changes
-   the query, but the image is made from the changed values, so an app's own limits hold. Query keys that
+   the query, but the image is made from the changed values, so an app's own limits hold. When `QUERY_STRING` holds more
+   values than `max_input_vars`, PHP cannot read them all, so the check gets the changed values too. Query keys that
    PHP parsed as integers are dropped before validation.
 3. It asks the `ServerFactoryInterface` for the Glide `Server` outside the `try`, so a server that cannot be built, for
    example with an unknown `driver`, is an error and not a 404. It then calls `Server::getImageResponse()`.

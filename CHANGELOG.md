@@ -19,7 +19,8 @@ Types of changes
 ### Added
 * Multiple image servers: a `servers` list in `config/glideinabox.php`, each entry keyed by `server_key` with
   exactly one `is_default`. `glide_url($path, $serverKey)` builds a URL for a named server, and requests pick their
-  server with a `server` query parameter, which is not part of the signature.
+  server with a `server` query parameter, which is not part of the signature. Two servers that would have the same cache
+  folder throw `InvalidArgumentException`.
 * `ServerFactoryInterface`, bound in the container to `AmpedWeb\GlideInABox\Factories\ServerFactory`. It builds the
   Glide `Server` for one `ServerDefinition`. Bind your own implementation to change how every server is built.
 * `FluentUrlBuilderFactory::fromServerKey($serverKey)`, which gives a new `FluentUrlBuilder` for one server, and
@@ -61,8 +62,11 @@ Types of changes
   longer resolves `FluentUrlBuilder` from the container, so an app that rebound `FluentUrlBuilder` or `UrlBuilder`
   to change the URLs must bind a `SignatureFactoryInterface` or its own `FluentUrlBuilderFactory` instead.
 * A request whose `server` query parameter names no configured server now returns 404 (or calls the file-not-found
-  callback). Before, Glide ignored the parameter: the image was served with signing off, and the request got 403
-  with signing on, because the parameter was part of the signature.
+  callback). Before, Glide ignored the parameter: the image was served with signing off. With signing on, the request got
+  403 when `server` was added to a signed URL.
+* BREAKING - `server` is now the package's own query parameter. A URL that an app made with a `server` parameter of its own,
+  for example with `custom()`, was served before, signed or not. It now gives 404, or 403 when it is signed and names the
+  default server. Use another name, and create stored URLs again.
 * With signing on, a signed URL with `server=` (empty) or `server=<default server_key>` appended is now served.
   Before, it got 403.
 * Glide's `base_url` now comes from the same value as the route prefix.

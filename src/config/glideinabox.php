@@ -15,7 +15,7 @@ return [
      *
      * glide_url($path, 'otherserver') adds server=otherserver to the URL's query after signing, so give each server
      * its own signature_key, and keep each server's source outside the others'. A server other than the
-     * default caches under <cache_path_prefix>/<server_key>.
+     * default caches under <cache_path_prefix>/<server_key>. Two servers with the same cache folder are refused.
      *
      * A signature_key of null turns signing off for that server, so that anyone can request any version of its images.
      * Turn it on in production. An empty string is refused.
