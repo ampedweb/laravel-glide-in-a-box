@@ -57,7 +57,7 @@ reads the whole `glideinabox` config into one `ServerDefinition` per entry (exac
 `GlideConfig::baseUrl()`. Any name in `ServerDefinition::settingNames()` found outside the list throws
 `InvalidArgumentException`, because it reaches no server and ignoring it once left signing off unnoticed. For the same
 reason, any other name throws too, in an entry or outside the list, except a `base_url` in an entry, which is ignored.
-`imageController`, the 2.x name of `controller`, has a message of its own, so that nobody deletes it.
+Outside the list, `imageController`, the 2.x name of `controller`, has a message of its own, so that nobody deletes it.
 `signature_key`, `source`, `watermarks` and `cache_path_prefix` are coerced by `GlideConfig::nullableString()`,
 `signatureKeyValue()` and `watermarksValue()`: `null` gives the default (except `cache_path_prefix`, where only a
 missing key gives `.cache` and `null` means no prefix), any other scalar becomes a string as PHP's coercion did before

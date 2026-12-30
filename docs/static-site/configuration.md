@@ -396,6 +396,9 @@ class ImageController extends GlideImageController
 'controller' => \App\Http\Controllers\ImageController::class,
 ```
 
+Set it in the config file. The image route reads it once, when the package boots, so a later `config()` call has no effect and
+the package's own controller serves the images.
+
 The controller's constructor takes `ServerDefinitions`, `ServerFactoryInterface` and `SignatureFactoryInterface`. If your
 controller has its own constructor, pass all three to `parent::__construct()`.
 
@@ -513,3 +516,4 @@ change to its methods, under 3.0.0 and 4.0.0.
     error.
 13. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
     cache built before the steps above holds the old settings.
+    A route cache built before you renamed `imageController` still uses the package's own controller, and nothing throws.

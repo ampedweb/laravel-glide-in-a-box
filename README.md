@@ -338,6 +338,7 @@ Upgrading from 2.x
     error.
 13. Last, if you cache config or routes, rebuild both: `php artisan config:cache`, then `php artisan route:cache`. A
     cache built before the steps above holds the old settings.
+    A route cache built before you renamed `imageController` still uses the package's own controller, and nothing throws.
 
 Running Tests:
 --------  
