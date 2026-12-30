@@ -11,7 +11,9 @@ $link-color: #f85149;
 $btn-primary-color: $grey-lt-300;
 $base-button-color: $grey-dk-250;
 
-$code-background-color: $grey-dk-250;
+$code-background-color: #0d1117;
 $search-background-color: $grey-dk-250;
 $table-background-color: $grey-dk-250;
 $feedback-color: darken($sidebar-color, 3%);
+
+@import "./vendor/accessible-pygments/github-dark";
